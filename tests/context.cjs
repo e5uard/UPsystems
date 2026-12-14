@@ -23,7 +23,21 @@ async function test(browser) {
     }
   })
   await page.goto(process.env.TEST_URL || pathToFileURL(path.resolve(__dirname, '../web/index.html')).href)
+  await page.waitForSelector('#rail button')
+  // An isolated two-channel fixture avoids bundling anyone’s personal media.
+  await page.evaluate(() => {
+    const added=Date.now()
+    const src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><circle cx="150" cy="100" r="95" fill="grey"/></svg>')
+    db=blank()
+    for(const id of ['radio','dial'])db.items[id]={id,name:id,src,kind:'Image',example:true,added}
+    prefs.hide=false
+    const channel=(id,label)=>({id,name:id,icon:0,description:'Initial question',updated:added,
+      edges:{radio:{when:added,note:'Test the handle',label,purpose:'Initial question',point:{x:.4,y:.3}},dial:{when:added,note:''}}})
+    db.channels={objects:channel('objects','Carry handle'),touch:channel('touch','Tuning')}
+    navigate({type:'channels'})
+  })
   await act('enter','objects')
+  await act('related')
   await act('shared','touch')
   assert.equal(await page.locator('.cell').count(),2)
   await act('shared','touch')
@@ -32,6 +46,8 @@ async function test(browser) {
   await page.fill('dialog textarea','How does the case fold?')
   await submit()
   await act('cell','radio')
+  assert.equal(await page.locator('aside').isVisible(),false)
+  await act('panel')
   await page.waitForSelector('.marker')
   assert.match(await page.locator('aside').innerText(),/Purpose when connected/)
   await page.mouse.move(50,60)
@@ -76,12 +92,15 @@ async function test(browser) {
   await act('insTab','details')
   assert.match(await page.locator('.origin').innerText(),/Workshop/)
   await esc()
+  await act('more')
   await act('resume')
   await page.waitForSelector('.marker')
   await esc()
   await act('search')
   await page.fill('#search','knurling')
   await act('cell','radio')
+  assert.equal(await page.locator('aside').isVisible(),false)
+  await act('panel')
   assert.equal(await page.locator('aside h2').innerText(),'Brushed metal')
   assert.deepEqual(errors,[])
   console.log('Verified purpose history, shared blocks, audio, divider, points, source, resume and search')

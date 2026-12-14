@@ -120,10 +120,10 @@ function finishFiles(root,ids,refresh){
  save()
  if(!refresh)feedback('connect')
  if(refresh){render();toast('Folder refreshed');return}
- if(channel){render();openContext(ids[0],channel);toast('Connected '+count(ids.length,'block'));return}
+ if(channel){render();toast('Connected '+count(ids.length,'block'));return}
  if(where.type==='folder'&&where.id===root)render()
  else navigate({type:'folder',id:root,path:db.roots[root].name,deep:true})
- if(ids.length===1)openContext(ids[0])
+ if(ids.length===1)select(ids[0])
  toast(count(ids.length,'file')+' added')
 }
 let inScan=[]

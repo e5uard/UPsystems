@@ -44,11 +44,17 @@ A channel inside another channel is a reference. Its own description stays the s
 - [Noah Oh’s Palit](https://noaoh.com/work/palette) is a strong starting model for capture. A color retains evidence of where it was found. Generalize that relationship, and let people move from an uncluttered grid to names and explanations. Each medium needs its own useful preview. A hue ranking has no universal equivalent for a mixture of sound, code and documents.
 - [Benji Taylor’s Family Values](https://benji.org/family-values) describes gradual disclosure, continuous transitions and delight. In UserPlace the context panel changes alongside the object. Add and Connect are brief, dismissible actions. Returning from a preview brings back the selection.
 - [Jordan Golson’s account of the Ferrari Luce](https://www.prndlcars.com/p/what-they-copied-ferrari-luce-jony-ive) asks which actions people should be able to operate by feel. Spatial navigation, preview and connection have stable keys. The interface should still work with sound disabled.
-- The supplied Artifacts and Mercury OS frames suggest keeping the working thought and its materials together across time. The supplied video stills motivate folder switching, browsing through nested folders, a large isolated preview and a route back to Finder. The [linked video](https://www.youtube.com/watch?v=sMUVKn9jMQ0) itself was inaccessible here, so there is no claim about its audio or timing.
+- The supplied Artifacts and Mercury OS frames suggest keeping the working thought and its materials together across time. The supplied FFFinder video stills motivate folder switching, browsing through nested folders, a large isolated preview and a route back to Finder. The [linked video](https://www.youtube.com/watch?v=sMUVKn9jMQ0) itself was inaccessible here, so there is no claim about its audio or timing.
+
+## Folder in focus
+
+A click isolates a file. Arrow keys move through that folder and Escape returns to the selected item. Context opens on request. The number under each image is its position in this view. The orange dot identifies the current collection or connection. The grey divider turns blue during interaction.
+
+A channel begins with a sentence in a different voice from its controls. An empty or generic description can have a proposed question, explicitly marked as a draft. The editor keeps the source wording. A draft reason belongs to the connection. When the same file serves two purposes, each note remains independent. Kept with lets a person follow visual neighbours from that channel while staying inside the current results.
 
 ## Browsing and listening
 
-The route across the top is the navigation. Each earlier name opens that level. Search, Add and the menu sit on the same line. A channel shows its first few blocks at their own proportions. The grid leaves the unused area around each image black. The resource and its notes share one viewer. Changing the selected connection leaves the image still while the title, explanation and marked detail change.
+The route across the top is the navigation. Each earlier name opens that level. Search, Add and the menu sit on the same line. A channel shows its first few blocks at their own proportions. The grid keeps the original proportions on a neutral canvas. The small number at the right of a caption matches the position shown in the viewer. The resource and its notes share one viewer. Changing the selected connection leaves the image still while the title, explanation and marked detail change.
 
 The spacing and tonal scale draw on the public [Are.na channel](https://www.are.na/gustav-bodin/cleana-items) and [profile](https://www.are.na/gustav-bodin) layouts. UserPlace looks for Univers locally and falls back to Helvetica Neue, Helvetica or Arial. Connections stay personal. Their notes and dates take the place of public comments and social metadata.
 

@@ -10,7 +10,7 @@ const kbd=x=>'<kbd>'+x+'</kbd>'
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 const since=t=>{let h=Math.max(0,(Date.now()-t)/hour);return h<.02?'Just now':h<1?Math.floor(h*60)+'m ago':h<24?Math.floor(h)+'h ago':h<168?Math.floor(h/24)+'d ago':new Date(t).toLocaleDateString('en',{month:'short',day:'numeric'})}
 const days=t=>new Date(t).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})
-let db=blank(),prefs={sound:true,haptic:true,theme:'dark',mode:'rows',size:235,sort:'updated',blocks:'grid',hide:false,labels:2},where={type:'channels'},back=[],forward=[],selected='',context='',zoom=false,query='',filter='',visible=[],layout={},editTimer,noticeTimer
+let db=blank(),prefs={sound:true,haptic:true,theme:'light',mode:'rows',size:235,sort:'updated',blocks:'grid',hide:false,labels:1},where={type:'channels'},back=[],forward=[],selected='',context='',zoom=false,query='',filter='',visible=[],layout={},editTimer,noticeTimer
 const info=id=>db.items[id]||db.channels[id]||db.roots[id]
 const isChan=id=>!!db.channels[id]
 const available=o=>!prefs.hide||!o.example
@@ -42,15 +42,16 @@ function previewTick(){
   let a=audio.createBufferSource();a.buffer=b;a.connect(audio.destination);a.start()
  }catch{}
 }
-function snapshot(){return {where,selected,context,top:view.scrollTop,filter,query,zoom,panel:!panel.hidden}}
+function snapshot(){return {where,selected,context,top:view.scrollTop,filter,query,allResults,zoom,panel:!panel.hidden}}
 function remember(){prefs.resume=snapshot();try{localStorage.setItem('up.resume',JSON.stringify(prefs.resume))}catch{}}
 function navigate(next,noHistory=false){
+ keepLocation();priorSearch=null;allResults=false
  if(!noHistory){back.push(snapshot());if(back.length>60)back.shift();forward=[]}
  closePop();where=next;selected=context=query=filter='';zoom=false;panel.hidden=true;view.scrollTop=0
  render();
 }
 function restore(s){
- where=s.where;selected=s.selected;context=s.context;filter=s.filter||'';query=s.query||'';zoom=!!s.zoom;panel.hidden=!s.panel
+ allResults=!!s.allResults;where=s.where;selected=s.selected;context=s.context;filter=s.filter||'';query=s.query||'';zoom=!!s.zoom;panel.hidden=!s.panel
  render();view.scrollTop=s.top||0;paint()
 }
 function travel(prev=true){
@@ -60,72 +61,25 @@ function travel(prev=true){
 }
 function mode(){return where.type==='channels'&&!query?prefs.mode:prefs.blocks}
 function current(){return where.type==='channel'?db.channels[where.id]:null}
-function currentTitle(){return current()?.name||where.path?.split('/').pop()||({channels:'Channels',blocks:'Blocks',folders:'Folders',saved:'Saved'})[where.type]}
-const tnames={channels:'Channels',blocks:'Blocks',folders:'Folders'}
+function currentTitle(){return current()?.name||where.path?.split('/').pop()||({channels:'Channels',blocks:'All files',folders:'Folders',saved:'Saved'})[where.type]}
+const tnames={channels:'Channels',blocks:'All files',folders:'Folders'}
 const connectLabel='Connect '+icon('arrow-right',16)
 const statLine=(k,v)=>'<div class="stat"><span>'+k+'</span><span>'+v+'</span></div>'
-function header(){
- if(!$('#search')){
-  bar.innerHTML='<nav id="path"></nav><div class="right">'+ib('search','search','Search  ⌘K')+'<label class="search"><input autocomplete="off" placeholder="Search library" aria-label="Search library" id="search" spellcheck="false">'+ib('clear','x','Clear search')+'</label>'+button('add','Add '+icon('plus',15),'','','primary','Add files, folders or a channel')+ib('more','ellipsis','More options')+'</div>'
-  $('#search').oninput=e=>{query=e.target.value;selected=context=filter='';panel.hidden=true;zoom=false;view.scrollTop=0;render()}
-  $('#search').onblur=()=>{if(!query)setTimeout(()=>{if(document.activeElement!==$('#search'))bar.classList.remove('searching')},150)}
- }
- if($('#search').value!==query)$('#search').value=query
- bar.classList.toggle('searching',!!query||document.activeElement===$('#search'))
- let parts=[button('home','UserPlace','','','brand')]
- if(query)parts.push('<span>Search</span>')
- else if(where.type==='folder'){
-  parts.push(button('tab','Folders','','folders'))
-  let path=where.path.split('/')
-  for(const [i,p] of path.entries())parts.push(button(i===path.length-1?'jump':'ancestor',esc(p),'',path.slice(0,i+1).join('/'),'','Browse '+p))
- }else if(current()){
-  parts.push(button('tab','Channels','','channels'))
-  for(let id of where.trail||[])if(db.channels[id])parts.push(button('ancestor',esc(db.channels[id].name),'',id))
-  parts.push(button('jump',esc(currentTitle()),'','','','Switch channel'))
- }else parts.push(button('library',esc(currentTitle()),'','','','Browse library'))
- $('#path').innerHTML=parts.join('<i>/</i>')
- $('#path').scrollLeft=$('#path').scrollWidth
- document.title=Array.from($('#path').children).map(el=>el.textContent).join(' ')
- if(host)native('title',{title:document.title,light:prefs.theme==='light'}).catch(()=>{})
-}
 function find(){
+ if(!query&&!zoom)priorSearch=snapshot()
  if(zoom)closeZoom()
  bar.classList.add('searching')
  $('#search').focus();$('#search').select()
 }
-function title(){
- let c=current(),folder=where.type==='folder'&&!query
- let home=!query&&!!tnames[where.type],m=mode()
- const column=(k,body)=>'<div class="col"><div class="label">'+k+'</div>'+body+'</div>'
- const choice=(a,id,label,on)=>button(a,label,'',id,on?'picked':'')
- let about='',rel='',views=''
- if(home){
-  about=statLine('Channels',channels().length)+statLine('Blocks',entries().length)+statLine('Folders',roots().length)
-  views=Object.keys(tnames).map(t=>choice('tab',t,tnames[t],where.type===t&&(t==='channels'||m!=='list'))).join('')
-  if(where.type!=='channels')views+=choice('mode','list','Table',m==='list')
- }else{
-  if(query)about=statLine('Results',visible.length)
-  else if(c){
-   about=purposeColumn(c)
-   rel=column('connections',related(c))
-  }else if(folder){
-   about=statLine('Location',esc(db.roots[where.id].name))+statLine('Showing',count(visible.length,'item'))+button('deep',where.deep?'Hide nested files':'Include subfolders','','','soft')
-  }
-  views=choice('mode','grid','Grid',m==='grid')+choice('mode','list','Table',m==='list')
- }
- heading.classList.toggle('folded',!!prefs.fold)
- heading.innerHTML='<div class="columns">'+column(c&&!query?purposeName(c):'info',about)+rel+column('view','<div class="choices">'+views+'</div>'+(m==='grid'?detailControl():'')+(c&&!query?'<div class="volume">'+count(visible.length,'block')+' · '+since(c.updated)+'</div>':''))+'</div>'+ib('fold','chevron-down',prefs.fold?'Show information':'Hide information','','fold')
- if(where.shared&&c&&!query&&info(where.shared))heading.innerHTML+=button('shared','Shared with '+esc(info(where.shared).name)+' ×','',where.shared,'clearFilter shared')
- if(m==='list')heading.innerHTML+='<div class="tableHead"><span></span><span>title</span><span>context</span><span>source</span><span>kept</span></div>'
- if(filter)heading.innerHTML+=button('filterKind',esc(filter)+' ×','','','clearFilter')
-}
 function more(el){
  let actions=''
+ if(inFolder())actions+=button('deep',where.deep?'Hide nested files':'Include subfolders',where.deep?'check':'folder-tree')
+ if(current()&&visible.includes(prefs.places?.[where.id]))actions+=button('resume','Resume last file','history',prefs.places[where.id])
  if(current())actions+=button('edit','Edit channel','pencil',where.id)+button('link',connectLabel,'',where.id)
- if(where.type==='folder'&&!db.roots[where.id].example&&(!host||where.id!=='files'))actions+=button(host?'refresh':'reconnect',host?'Refresh folder':'Reconnect files','refresh-cw',where.id)
+ if(where.type==='folder'&&!db.roots[where.id].arena&&!db.roots[where.id].example&&(!host||where.id!=='files'))actions+=button(host?'refresh':'reconnect',host?'Refresh folder':'Reconnect files','refresh-cw',where.id)
  if(where.type==='channels'&&!query)actions+=button('mode','Channel rows','','rows')+button('mode','Grid','','grid')+button('mode','Table','','list')
  else actions+=button('filter','Filter and captions','sliders-horizontal')
- pop(actions+button('sort','Sort by…','arrow-down-up')+button('panel','Context','panel-right')+'<hr>'+button('toggleExamples',prefs.hide?'Show examples':'Hide examples','',prefs.hide?'show':'hide')+button('keys','Keyboard shortcuts','keyboard')+button('settings','Settings','settings'),el)
+ pop(actions+button('sort','Sort by…','arrow-down-up')+button('panel','Context','panel-right')+'<hr>'+button('keys','Keyboard shortcuts','keyboard')+button('settings','Settings','settings'),el)
 }
 
 let subfolders={}
@@ -140,7 +94,9 @@ function items(){
   for(let c of channels())for(let [id,e] of Object.entries(c.edges))
    connections.set(id,(connections.get(id)||'')+' '+c.name+' '+edgeText(e))
   ids=[...channels(),...entries()].filter(x=>{
-   let match=[x.name,x.alias,x.path,x.description,x.source,x.credit,x.purpose,x.body,x.folder,x.kind,x.capture?.method,x.capture?.by,x.capture?.original,x.capture?.channel,x.revisions?.map(r=>r.text).join(' '),connections.get(x.id)].join(' ').toLowerCase()
+   if(!allResults&&inFolder()&&(x.root!==where.id||!(x.folder===where.path||where.deep&&x.folder?.startsWith(where.path+'/'))))return false
+   if(!allResults&&c&&!c.edges[x.id])return false
+   let match=[x.channelName,x.caption,x.suggestion,x.uploader,x.originalTitle,x.name,x.alias,x.path,x.description,x.source,x.credit,x.purpose,x.body,x.folder,x.kind,x.capture?.method,x.capture?.by,x.capture?.original,x.capture?.channel,x.revisions?.map(r=>r.text).join(' '),connections.get(x.id)].join(' ').toLowerCase()
    return terms.every(t=>match.includes(t))
   }).map(x=>x.id)
  }else if(c)ids=Object.keys(c.edges).filter(id=>info(id)&&available(info(id)))
@@ -163,11 +119,12 @@ function items(){
  if(c&&where.shared&&db.channels[where.shared]&&!query)ids=ids.filter(id=>db.channels[where.shared].edges[id])
  if(filter)ids=ids.filter(id=>(info(id)?.kind||(isChan(id)?'Channel':'Folder'))===filter)
  if(!s)return ids
+ if(s==='updated'&&where.id==='arena'&&!prefs.sortChosen&&!query)return ids.sort((a,b)=>(info(a)?.order??0)-(info(b)?.order??0))
  const key=id=>info(id)||subfolders[id],stamp=x=>x.updated||x.added||0
  return ids.sort((a,b)=>{
   const x=key(a),y=key(b)
   if(!!x.path!==!!y.path&&!!subfolders[a]!==!!subfolders[b])return subfolders[a]?-1:1
-  if(s==='alpha')return x.name.localeCompare(y.name,undefined,{numeric:true})
+  if(s==='alpha')return chosenName(x,c?.edges[a]).localeCompare(chosenName(y,c?.edges[b]),undefined,{numeric:true})
   return (stamp(y)-stamp(x))*(s==='old'?-1:1)
  })
 }
@@ -188,9 +145,10 @@ function mini(x,full=false){
  if(x.edges)return '<div class="innerchan">'+'<b>'+esc(x.name)+'</b><small>'+count(Object.keys(x.edges).length,'block')+'</small></div>'
  let nm=esc(x.name),src=esc(x.src),more=full?'large':'',kind=x.kind
  if(kind==='Note'||(kind==='Code'&&x.body))return '<div class="paper '+kind+' '+more+'">'+(kind==='Note'?'<b>'+nm+'</b><p>'+esc(x.body)+'</p>':'<pre>'+esc(x.body)+'</pre>')+'</div>'
+ if(x.arena&&x.src)return '<img loading="'+(full?'eager':'lazy')+'" decoding="async" alt="'+nm+'" src="'+esc(full&&x.motion||x.src)+'">'
  if(kind==='Link')return '<div class="weblink '+more+'">'+icon('arrow-up-right',25)+'<div>'+nm+'</div><small>'+esc(new URL(x.body).hostname)+'</small></div>'
  if(kind==='Audio'&&!full)return '<div class="wave">'+repeat(48,j=>'<i style="height:'+(7+Math.sin(j*.72)**2*40*Math.cos(j*.17)**2+15*Math.sin(j*5549)**2)+'%"></i>')+'<span>'+icon('play',14)+nm+'</span></div>'
- if(x.example&&x.src&&!full)return '<img loading="lazy" decoding="async" alt="'+nm+'" src="'+(kind==='Video'?'media/phase.jpg':src)+'">'+(kind==='Video'?'<span class="play">'+icon('play',15)+'0:04</span>':'')
+ if(x.example&&x.src&&!full&&kind==='Image')return '<img loading="lazy" alt="'+nm+'" src="'+src+'">'
  if(x.cloud||x.missing||(!host&&['PDF','File'].includes(kind)))return fallback(x,full)
  return '<div class="load waiting '+more+'" data-load="'+x.id+'"></div>'
 }
@@ -203,15 +161,15 @@ function cell(id,i){
  let x=info(id)||subfolders[id],c=isChan(id),folder=!x.kind&&!c
  let ch=c?Object.keys(x.edges).filter(id=>info(id)&&available(info(id))):folder?x.children||entries().filter(t=>t.root===id).map(t=>t.id):null
  const edge=(query?null:current()?.edges[id])||(!folder&&(query||!current())?db.channels[chooseContext(id)]?.edges[id]:null)
- const note=edge?.note||x.description||''
- const name=chosenName(x,edge)
+ const note=edge?.note?(edge.draft?'Draft · ':'')+edge.note:x.description||(x.suggestion?'Draft · '+x.suggestion:'')
+ const name=!current()&&!query&&x.caption?x.alias||x.caption:chosenName(x,edge)
  const source=originName(x)
  const when=edge?.when||x.added||x.updated
  let line=ch?count(ch.length,c?'block':'file'):x.kind+(x.size?' · '+humanSize(x.size):'')
  let contents=ch?'<div class="mosaic">'+ch.slice(0,4).map(t=>'<div>'+mini(info(t))+'</div>').join('')+'</div>':mini(x)
  let isList=layout.mode==='list'
  let actions=folder?'':ib('blockMenu','ellipsis','Block options',id,'dotmenu')+(isList?'':button('link',connectLabel,'',id,'connectHover'))
- const label='<div class="cap"><span>'+esc(name)+'</span></div>'
+ const label='<div class="cap"><span>'+esc(name)+'</span>'+(isList?'':'<em>'+pad(i+1)+'</em>')+'</div>'
  const art='<div class="art">'+contents+'</div>'
  const contextLine=note||source||line
  let caption=label
@@ -225,8 +183,8 @@ function cell(id,i){
 }
 function layoutView(){
  if(zoom)return
- let width=canvas.clientWidth,m=mode(),gap=width<560?10:15
- let cols=m==='grid'?Math.max(1,Math.floor((width+gap)/(Math.min(prefs.size,width<560?135:width<800?185:1000)+gap))):1
+ let width=canvas.clientWidth,m=mode(),gap=m==='rows'?15:Math.max(14,Math.min(32,Math.round(width*.019)))
+ let cols=m==='grid'?Math.max(1,Math.round((width+gap)/(Math.min(prefs.size,width<560?Math.max(135,width/2):width<800?205:1000)+gap))):1
  let size=(width-gap*(cols-1))/cols
  let label=prefs.labels
  const rowCols=width<530?3:width<930?4:5
@@ -276,7 +234,7 @@ view.onscroll=()=>{
   if(stop!==scrollStop&&performance.now()<wheelUntil)feedback('scroll')
   scrollStop=stop
  })
- clearTimeout(scrollTimer);scrollTimer=setTimeout(remember,220)
+ clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{remember();keepLocation()},220)
 }
 function bring(){
  let i=visible.indexOf(selected)
@@ -315,7 +273,7 @@ function enter(id,withContext=false){
   if(trail.includes(id))trail=trail.slice(0,trail.indexOf(id))
   navigate({type:'channel',id,trail});return
  }
- if(db.roots[id]||subfolders[id]){navigate({type:'folder',id:subfolders[id]?.root||id,path:subfolders[id]?.path||info(id).name,deep:false});return}
+ if(db.roots[id]||subfolders[id]){visitFolder({type:'folder',id:subfolders[id]?.root||id,path:subfolders[id]?.path||info(id).name,deep:id==="arena"});return}
  selected=id;context=chooseContext(id);zoom=true
  if(withContext)panel.hidden=false
  inspectorTab='connections'
@@ -327,7 +285,7 @@ function closeZoom(){
 }
 function showFull(){
  let x=info(selected);if(!x)return
- focusView.innerHTML='<div class="veil" data-act="closeZoom"></div><div class="lightbox"><div class="big">'+mini(x,true)+'</div>'+viewerButtons()+'</div>'
+ focusView.innerHTML='<div class="lightbox"><div class="big">'+mini(x,true)+'</div>'+viewerButtons()+'</div>'
  recordPlace();hydrate(focusView)
 }
 function openContext(id,cid){
@@ -338,40 +296,50 @@ function openContext(id,cid){
 function togglePanel(){
  feedback('panel')
  if(panel.hidden){
+  inspectorTab='connections'
   if(!selected)selected=visible[0]||current()?.id
   openContext(selected,context)
  }else{panel.hidden=true;showMark();title();layoutView();bring();remember();}
+ updateViewer()
 }
 let inspectorTab='connections'
-function viewerButtons(){
- return '<div class="viewerButtons">'+ib('prevItem','chevron-left','Previous')+ib('nextItem','chevron-right','Next')+ib('panel','panel-right','Context  I')+ib('closeZoom','x','Close  Esc')+'</div>'
-}
 function inspect(){
  let x=info(selected)||subfolders[selected]
  if(!x){panel.hidden=true;return}
  let chan=isChan(selected),folder=!x.kind&&!chan
  const all=parents(selected).sort((a,b)=>b.edges[selected].when-a.edges[selected].when)
  let c=db.channels[context],edge=c?.edges[selected]
- const why=edge?'<div class="why">'+button('inChannel',esc(c.name)+' ↗','',context,'inlink','Go to this channel')+'<textarea id="meaning" aria-label="Why here?" rows="2" placeholder="Why here?">'+esc(edge.note)+'</textarea>'+(edge.history?.length?'<details><summary>Earlier notes · '+edge.history.length+'</summary>'+edge.history.map(v=>'<div class="version"><small>'+days(v.when)+'</small><p>'+esc(v.note)+'</p></div>').join('')+'</details>':'')+'</div>':''
- const meta=(x.credit?statLine('Credit',esc(x.credit)):'')+(edge?statLine('Connected',since(edge.when)):'')+statLine('Kept',since(x.added||x.updated||Date.now()))+(x.modified||edge?.edited?statLine(x.modified?'File modified':'Note edited',since(x.modified||edge?.edited)):'')+statLine('Type',chan?'Channel':folder?'Folder':esc(x.kind))+(x.size?statLine('Size',humanSize(x.size)):'')+(x.folder?statLine('Folder',button('origin',esc(x.folder.split('/').pop()),'',x.id,'source',x.folder)):'')
- let rows='',month=''
- for(const p of all){
-  let e=p.edges[selected],date=new Date(e.when).toLocaleDateString('en',{month:'long',year:'numeric'})
-  if(date!==month){rows+='<div class="month"><span>'+(month?'':'All connections')+'</span>'+date+'</div>';month=date}
-  rows+=button('change','<span>'+esc(p.name)+' <small>'+Object.keys(p.edges).length+'</small></span><small>'+since(e.when)+'</small>','',p.id,'rel '+(p.id===context?'here':''),e.note||p.name)
- }
- let direct=chan?button('edit','Edit channel','',x.id,'soft'):folder?button('enter','Browse folder','',x.id,'soft'):x.kind==='Note'?button('editNote','Edit note','',x.id,'soft'):x.kind==='Link'?button('visit','Open link ↗','',x.id,'soft'):''
- const files=host&&x.path?button('reveal','Reveal in Finder','',x.id,'soft')+button('original','Open ↗','',x.id,'soft'):!host&&x.root&&!x.example&&!originals.has(x.id)?button('reconnect','Reconnect files','',x.root,'soft'):''
+ const why=!edge&&x.kind&&x.suggestion?'<small class="draft">Suggested reason</small><p>'+esc(x.suggestion)+'</p>':edge?'<div class="why">'+button('inChannel',esc(c.name)+' ↗','',context,'inlink','Go to this channel')+(edge.draft?'<small class="draft">Suggested reason</small>':'')+'<textarea id="meaning" aria-label="Why here?" rows="2" placeholder="Why here?">'+esc(edge.note)+'</textarea>'+(edge.history?.length?'<details><summary>Earlier notes · '+edge.history.length+'</summary>'+edge.history.map(v=>'<div class="version"><small>'+days(v.when)+'</small><p>'+esc((v.draft?'Draft · ':'')+v.note)+'</p></div>').join('')+'</details>':'')+'</div>':''
+ const meta=statLine('Type',chan?'Channel':folder?'Folder':esc(x.kind))+
+  (x.modified?statLine('File modified',since(x.modified)):'')+
+  (x.size?statLine('Size',humanSize(x.size)):'')+
+  (x.folder?statLine('Folder',button('origin',esc(x.folder.split('/').pop()),'',x.id,'source',x.folder)):'')
+ const rows=all.map(p=>button('change','<span>'+esc(p.name)+'</span><small>'+since(p.edges[selected].when)+'</small>','',p.id,'rel '+(p.id===context?'here':''),p.name)).join('')
+ let direct=x.attachment?button('attachment','Open attachment ↗','',x.id,'soft'):chan?button('edit','Edit channel','',x.id,'soft'):folder?button('enter','Browse folder','',x.id,'soft'):x.kind==='Note'?button('editNote','Edit note','',x.id,'soft'):x.kind==='Link'?button('visit','Open link ↗','',x.id,'soft'):''
+ const files=host&&x.path?button('reveal','Reveal in Finder','',x.id,'soft')+button('original','Open ↗','',x.id,'soft'):!host&&x.root&&!x.arena&&!x.example&&!originals.has(x.id)?button('reconnect','Reconnect files','',x.root,'soft'):''
  const pin=zoom&&edge&&x.kind==='Image'&&!x.cloud&&!x.missing
  const use=edge?'<div class="smallActions">'+button('edgeEdit','Edit title & note','','','bare')+(pin?button('mark',edge.point?'Move point':'Mark a detail','','','bare')+(edge.point?button('unmark','Clear','','','bare'):''):'')+'</div>':''
- let details='<div class="sourceDetails">'+(x.kind?originPanel(x,edge):'')+(x.kind?button('copy','Copy reference','',x.id,'soft'):'')+(x.path&&host?button('copyFile','Copy file','',x.id,'soft'):'')+(edge?button('detach','Disconnect from '+esc(c.name),'',c.id,'subtle'):'')+'</div>'
- panel.innerHTML=(!zoom?'<div class="ahead">'+ib('panel','x','Close context')+'</div>':'')+'<div class="inside">'+(!zoom?'<div class="insPic" data-act="preview">'+mini(x)+'</div>':'')+'<h2>'+esc(chosenName(x,edge))+'</h2>'+(chosenName(x,edge)!==x.name?'<small>'+esc(x.name)+'</small>':'')+(chan?'<p>'+esc(x.description)+'</p>':'')+why+use+(edge?.purpose&&edge.purpose!==c.description?'<details><summary>Purpose when connected</summary><p>'+esc(edge.purpose)+'</p></details>':'')+'<div class="facts">'+meta+'</div><div class="actions">'+(!folder?button('link',connectLabel,'',x.id,'soft'):'')+direct+files+(!folder?ib('fileMenu','ellipsis','More actions',x.id):'')+'</div>'+(!folder?'<div class="tabs">'+button('insTab','Connections <small>'+all.length+'</small>','','connections',inspectorTab==='connections'?'here':'')+button('insTab',x.kind?'Origin':'Details','','details',inspectorTab==='details'?'here':'')+'</div>'+(inspectorTab==='connections'?(rows||'<p class="muted">No connections yet</p>'+(x.kind?button('sourceEdit','Add source or credit','','','bare'):'')):details):'')+'</div>'
+ let details='<div class="sourceDetails"><div class="facts">'+meta+'</div>'+(x.kind?originPanel(x,edge):'')+(x.kind?button('copy','Copy reference','',x.id,'soft'):'')+(x.path&&host?button('copyFile','Copy file','',x.id,'soft'):'')+(edge?button('detach','Disconnect from '+esc(c.name),'',c.id,'subtle'):'')+'</div>'
+ const head='<div class="assetName"><h2>'+esc(chosenName(x,edge))+'</h2>'+(!folder?ib('fileMenu','ellipsis','More actions',x.id):'')+'</div>'
+ const subtitle=x.arena?(x.credit||x.originalTitle):x.name
+ const source=subtitle&&subtitle!==chosenName(x,edge)?'<small class="originalName">'+esc(subtitle)+'</small>':''
+ const earlier=edge?.purpose&&edge.purpose!==c.description?'<details><summary>Purpose when connected</summary><p>'+esc(edge.purpose)+'</p></details>':''
+ const actions='<div class="actions">'+(!folder&&!zoom?button('link',connectLabel,'',x.id,'soft'):'')+direct+files+'</div>'
+ const open=inspectorTab==='details'
+ const other=all.length>1?'<div class="alternates"><small>Connections</small>'+rows+'</div>':''
+ const kept=x.added||x.updated
+ const origin=button('insTab','<span>'+(x.kind?'Origin':'Details')+'</span><small>'+esc(kept?days(kept):'')+'</small>'+icon(open?'chevron-up':'chevron-down',15),'',open?'connections':'details','originToggle')
+ const photo=!zoom?'<div class="insPic" data-act="preview">'+mini(x)+'</div>':''
+ panel.innerHTML=(!zoom?'<div class="ahead">'+ib('panel','x','Close context')+'</div>':'')+
+  '<div class="inside">'+photo+head+source+(chan?'<p>'+esc(x.description)+'</p>':'')+
+  why+use+earlier+actions+(!folder?origin+(open?details:'')+other+neighbours(c,x.id):'')+'</div>'
  const facts=panel.querySelector('.facts')
- if(x.kind==='Image'&&!x.cloud&&!x.missing){
+ if(facts&&x.kind==='Image'&&!x.cloud&&!x.missing){
   const showDimensions=size=>{
    if(facts.isConnected&&size)facts.insertAdjacentHTML('beforeend',statLine('Dimensions',esc(size)))
   }
-  if(host&&x.path)native('dimensions',{id:x.id}).then(showDimensions).catch(()=>{})
+  if(x.dimensions)showDimensions(x.dimensions)
+  else if(host&&x.path)native('dimensions',{id:x.id}).then(showDimensions).catch(()=>{})
   else if(x.src||originals.has(x.id)){
    const image=new Image(),url=x.src||URL.createObjectURL(originals.get(x.id))
    const release=()=>{if(!x.src)URL.revokeObjectURL(url)}
@@ -382,7 +350,7 @@ function inspect(){
  }
  panel.querySelector('.inside').scrollTop=0
  mountDivider();showMark()
- if(!zoom)hydrate(panel)
+ if(zoom)updateViewer();hydrate(panel)
  if(query&&edge?.history?.some(v=>v.note.toLowerCase().includes(query.toLowerCase()))&&panel.querySelector('details'))panel.querySelector('details').open=true
  const ta=$('#meaning')
  if(ta){
@@ -391,13 +359,13 @@ function inspect(){
   let initial=edge.note,last=edge.edited||edge.when
   ta.oninput=()=>{resize()
    if(initial&&initial!==ta.value){
-    edge.history=[{note:initial,when:last},...(edge.history||[])]
+    edge.history=[{note:initial,draft:edge.draft,when:last},...(edge.history||[])]
     initial=''
     let versions=panel.querySelector('.why details')
     if(!versions){versions=document.createElement('details');panel.querySelector('.why').append(versions)}
-    versions.innerHTML='<summary>Earlier notes · '+edge.history.length+'</summary>'+edge.history.map(v=>'<div class="version"><small>'+days(v.when)+'</small><p>'+esc(v.note)+'</p></div>').join('')
+    versions.innerHTML='<summary>Earlier notes · '+edge.history.length+'</summary>'+edge.history.map(v=>'<div class="version"><small>'+days(v.when)+'</small><p>'+esc((v.draft?'Draft · ':'')+v.note)+'</p></div>').join('')
    }
-   edge.note=ta.value;edge.edited=c.updated=Date.now();clearTimeout(editTimer);editTimer=setTimeout(save,330)}
+   delete edge.draft;panel.querySelector('.draft')?.remove();edge.note=ta.value;edge.edited=c.updated=Date.now();clearTimeout(editTimer);editTimer=setTimeout(save,330)}
   ta.onchange=()=>{save();initial=edge.note;last=edge.edited;if(!zoom&&(mode()==='list'||prefs.labels>=2))layoutView()
 
   }
@@ -411,10 +379,11 @@ function connect(id,cid,note){
 }
 function pop(content,anchor,cls=''){
  closePop()
+ menu.anchor=anchor
  menu.className=cls;menu.innerHTML=content;menu.hidden=false
  const r=anchor?.getBoundingClientRect()||{left:innerWidth/2,right:innerWidth/2+120,bottom:innerHeight*.32,top:innerHeight*.32}
  let width=menu.offsetWidth,h=menu.offsetHeight
- menu.style.left=Math.max(9,Math.min(innerWidth-width-9,r.right-width))+'px'
+ menu.style.left=Math.max(9,Math.min(innerWidth-width-9,cls==='places'?r.left:r.right-width))+'px'
  menu.style.top=Math.max(8,Math.min(innerHeight-h-9,r.bottom+h>innerHeight-12?r.top-h-7:r.bottom+7))+'px'
 }
 function closePop(){menu.hidden=true;menu.innerHTML=''}
@@ -470,8 +439,8 @@ function connectDialog(id,reverse=false){
  candidates=candidates.filter(t=>t.id!==id&&!(reverse?db.channels[id].edges[t.id]:t.edges[id]))
  modal(reverse?'Connect an existing block':'Connect to channel','<div class="sample"><div>'+mini(info(id))+'</div>'+esc(info(id).name)+'</div><input id="find" placeholder="Type to search…"><div class="recent">'+(reverse?'In this library':'Recent channels')+'</div><div id="matches"></div>'+(!reverse?button('newLink','New channel','plus',id,'soft'):''))
  function results(){
-  let match=candidates.filter(t=>t.name.toLowerCase().includes($('#find').value.toLowerCase())).slice(0,60)
-  $('#matches').innerHTML=match.map(t=>button('propose','<span>'+esc(t.name)+'</span><small>'+(t.edges?Object.keys(t.edges).length:esc(t.kind))+'</small>','',t.id,'option')).join('')||'<p class="muted">No more matches</p>'
+  let match=candidates.filter(t=>[t.name,t.caption,t.alias,t.description].join(' ').toLowerCase().includes($('#find').value.toLowerCase())).slice(0,60)
+  $('#matches').innerHTML=match.map(t=>button('propose','<span>'+esc(chosenName(t))+'</span><small>'+(t.edges?Object.keys(t.edges).length:esc(t.kind))+'</small>','',t.id,'option')).join('')||'<p class="muted">No more matches</p>'
  }
  hydrate(dlg);results();$('#find').oninput=results
  $('#find').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#matches button')?.click()}}
@@ -489,13 +458,12 @@ function connectDialog(id,reverse=false){
  }
 }
 function settings(){
- modal('Settings','<div class="settings">'+[['sound','Interaction sounds'],['haptic','Trackpad feedback'],['light','Light appearance'],['hide','Hide example library']].filter(([k])=>k!=='haptic'||host).map(([k,l])=>'<label>'+l+'<input type="checkbox" data-pref="'+k+'" '+((k==='light'?prefs.theme==='light':prefs[k])?'checked':'')+'></label>').join('')+'</div>'+field('Saved by','signature',prefs.signature,'You')+'<h3>Library</h3><p class="muted">Export includes notes, connections and file locations. Originals stay on your device.</p><div class="actions">'+button('export','Export JSON','download','','soft')+button('restore','Import JSON','upload','','soft')+'</div>'+(current()?button('markdown','Export channel as Markdown','file-text','','soft'):'')+'<hr>'+button('keys','Shortcuts','keyboard','','subtle')+button('guide','Field guide','book-open','','subtle')+(!host&&location.protocol!=='file:'?'<div class="downloads"><a href="UserPlace-Mac.zip" download>Mac app ↗</a><a href="UserPlace-Source.zip" download>Source &amp; guide ↗</a></div>':''))
+ modal('Settings','<div class="settings">'+[['sound','Interaction sounds'],['haptic','Trackpad feedback'],['light','Light appearance']].filter(([k])=>(k!=='haptic'||host)).map(([k,l])=>'<label>'+l+'<input type="checkbox" data-pref="'+k+'" '+((k==='light'?prefs.theme==='light':prefs[k])?'checked':'')+'></label>').join('')+'</div>'+field('Saved by','signature',prefs.signature,'You')+'<h3>Library</h3><p class="muted">Export includes notes, connections and file locations. Originals stay on your device.</p><div class="actions">'+button('export','Export JSON','download','','soft')+button('restore','Import JSON','upload','','soft')+'</div>'+(current()?button('markdown','Export channel as Markdown','file-text','','soft'):'')+'<hr>'+button('keys','Shortcuts','keyboard','','subtle')+button('guide','Field guide','book-open','','subtle')+(!host&&location.protocol!=='file:'?'<div class="downloads">'+(seedLibrary?'<a href="UserPlace-Mac.zip" download>Mac app ↗</a>':'')+'<a href="https://github.com/e5uard/UPsystems" target="_blank" rel="noopener noreferrer">Source &amp; guide ↗</a></div>':''))
  dlg.querySelector('[name=signature]').oninput=e=>{prefs.signature=e.target.value;save()}
  dlg.querySelectorAll('[data-pref]').forEach(input=>input.onchange=()=>{
    let k=input.dataset.pref
    if(k==='light')document.documentElement.dataset.theme=prefs.theme=input.checked?'light':'dark'
    else prefs[k]=input.checked
-   if(k==='hide'){back=[];forward=[];navigate({type:'channels'},true)}
    if(k==='sound'&&input.checked)feedback('step')
    save();render()
  })
@@ -525,10 +493,10 @@ function verifyImport(raw){
     if(e.point&&(!Number.isFinite(e.point.x)||!Number.isFinite(e.point.y)||Math.min(e.point.x,e.point.y)<0||Math.max(e.point.x,e.point.y)>1))throw Error()
     for(let k of ['label','title','purpose','method','from','by'])if(e[k]!=null&&typeof e[k]!=='string')throw Error()
    }
-   if(x.src&&!/^media\/[a-z]+\.(jpg|svg|mp4|wav)$/.test(x.src))throw Error()
+   for(const file of [x.src,x.motion])if(file&&!/^media\/[a-z0-9]+\.(jpg|svg|mp4|wav|webp|gif)$/.test(file))throw Error()
    if(obj===data.roots&&(x.edges||x.kind))throw Error()
    if(obj===data.items){
-    if(!['Audio','Video','Code','Image','Link','Text','Note','PDF','File'].includes(x.kind)||x.edges||x.root&&!Object.hasOwn(data.roots,x.root))throw Error()
+    if(!['Audio','Video','Code','Image','Link','Text','Note','PDF','File','Attachment'].includes(x.kind)||x.edges||x.root&&!Object.hasOwn(data.roots,x.root))throw Error()
     if(x.kind==='Link'&&(typeof x.body!=='string'||!['https:','http:'].includes(new URL(x.body).protocol)))throw Error()
     if(x.root&&(!safe(x.root)||typeof x.folder!=='string'))throw Error()
     if(x.body!=null&&typeof x.body!=='string')throw Error()
@@ -565,7 +533,12 @@ function up(){
  else if(current()&&back.length)travel()
  else navigate({type:'channels'})
 }
-function clearSearch(){query='';filter='';panel.hidden=true;zoom=false;selected='';$('#search').blur();render()}
+function clearSearch(){
+ const before=priorSearch;priorSearch=null;allResults=false
+ $('#search').blur()
+ if(before){restore(before);return}
+ query=filter=selected='';panel.hidden=true;zoom=false;render()
+}
 function move(delta){
  let i=visible.indexOf(selected)
  let j=i<0?0:Math.min(Math.max(0,i+delta),visible.length-1)
@@ -601,7 +574,7 @@ async function act(a,id,el){
   case 'more':more(el);break
   case 'fold':prefs.fold=!prefs.fold;view.scrollTop=0;save();title();paint();break
   case 'ancestor':
-   if(where.type==='folder')navigate({...where,path:id,deep:false})
+   if(where.type==='folder')visitFolder({...where,path:id,deep:false})
    else navigate({type:'channel',id,trail:where.trail.slice(0,where.trail.indexOf(id))})
    break
   case 'inParent':navigate({type:'channel',id});break
@@ -618,28 +591,39 @@ async function act(a,id,el){
   case 'present':panel.hidden=true;enter(id,false);break
   case 'back':travel();break
   case 'next':travel(false);break
-  case 'home':navigate({type:'channels'});break
-  case 'tab':if(where.type===id&&id!=='channels'&&mode()==='list')changeMode('grid');else navigate({type:id});break
-  case 'parent':up();break
-  case 'jump':{
-   let folder=where.type==='folder'
-   pop((folder?roots():channels()).map(x=>button('enter',(folder?icon('folder'):'')+esc(x.name),'',x.id,x.id===where.id?'on':'')).join('')+(folder&&host&&!db.roots[where.id].example&&where.id!=='files'?'<hr>'+button('refresh','Refresh folder','refresh-cw',where.id):folder&&!host&&!db.roots[where.id].example?'<hr>'+button('reconnect','Reconnect files','refresh-cw',where.id):''),el)
+  case 'home':navigate({type:id||'channels'});break
+  case 'related':pop(related(current()),el,'overlaps');break
+  case 'scope':allResults=id==='all';view.scrollTop=0;selected=context='';render();break
+  case 'resizeDown':setSize(prefs.size-35);break
+  case 'resizeUp':setSize(prefs.size+35);break
+  case 'switchFolder':{
+   const root=info(id)
+   if(where.id!==id||where.path!==root.name)visitFolder({type:'folder',id,path:root.name,deep:true})
    break
   }
+  case 'arenaSource':case 'attachment':{
+   const x=info(id),url=a==='attachment'?x.attachment:x.arena
+   if(typeof url==='string'&&/^https:\/\//.test(url)){
+    if(host)await native('link',{url});else window.open(url,'_blank','noopener,noreferrer')
+   }
+   break
+  }
+  case 'tab':switchLibrary(id);break
+  case 'parent':up();break
+  case 'jump':placeMenu(el);break
   case 'clear':clearSearch();break
   case 'deep':where={...where,deep:!where.deep};view.scrollTop=0;render();break
   case 'sound':prefs.sound=!prefs.sound;save();header();break
   case 'keys':shortcuts();break
   case 'settings':settings();break
   case 'guide':modal('UserPlace field guide',fieldGuide+'<div class="submit">'+button('settings','Settings','chevron-left','','subtle')+button('cancel','Done','','','primary')+'</div>');break
-  case 'library':pop(Object.entries(tnames).map(([k,l])=>button('tab',l,'',k)).join('')+'<hr>'+button('toggleExamples','My library',prefs.hide?'check':'layers', 'hide')+button('toggleExamples','Include examples',!prefs.hide?'check':'layers','show')+'<hr>'+button('settings','Settings','settings'),el);break
-  case 'toggleExamples':prefs.hide=id==='hide';back=[];forward=[];navigate({type:'channels'},true);save();break
-  case 'mode':changeMode(id);break
+  case 'library':pop(Object.entries(tnames).map(([k,l])=>button('tab',l,'',k)).join('')+'<hr>'+button('settings','Settings','settings'),el);break
+  case 'mode':if(id==='focus')enter(db.items[selected]?selected:visible.find(id=>db.items[id])||selected||visible[0]);else changeMode(id);break
   case 'sort':{
    let c=current(), active=c?prefs.chanSort:prefs.sort
    pop([...(c?[['','Channel order']]:[]),['updated','Recently updated'],['alpha','Name'],['old','Oldest first']].map(([key,l])=>button('sortby',l,(active||'')===key?'check':'arrow-down-up',key)).join(''),el);break
   }
-  case 'sortby':prefs[current()?'chanSort':'sort']=id;save();render();break
+  case 'sortby':if(!current())prefs.sortChosen=true;prefs[current()?'chanSort':'sort']=id;save();render();break
   case 'filter':{
    let kinds=['',...new Set(entries().map(x=>x.kind).concat('Channel'))]
    pop('<h4>Grid captions</h4>'+['Hidden','Title','Title and reason','Full origin'].map((l,i)=>button('labels',l,prefs.labels===i?'check':'type',i)).join('')+'<hr><h4>Show</h4>'+kinds.map(k=>button('filterKind',esc(k||'All types'),filter===k?'check':fileIcon(k),k)).join(''),el);break
@@ -654,20 +638,25 @@ async function act(a,id,el){
   case 'cell':
    if(isChan(id)||!db.items[id])enter(id)
    else if(!panel.hidden&&id!==selected){select(id,false);feedback('select')}
-   else enter(id,true)
+   else enter(id,!panel.hidden)
    break
   case 'shot':{
    let cid=el.closest('.row').dataset.id
-   navigate({type:'channel',id:cid});enter(id,true);break
+   navigate({type:'channel',id:cid});enter(id,false);break
   }
   case 'preview':playPreview();break
   case 'closeZoom':closeZoom();break
   case 'prevItem':move(-1);break
   case 'nextItem':move(1);break
   case 'panel':togglePanel();break
+  case 'beside':
+   if(zoom&&visible.includes(id)&&db.channels[context]?.edges[id]){
+    selected=id;feedback('step');showFull();inspect();remember()
+   }
+   break
   case 'change':context=id;feedback('switch');inspect();remember();break
   case 'inChannel':{
-   let prev=selected; navigate({type:'channel',id});openContext(prev,id);break
+   let prev=selected; navigate({type:'channel',id});select(prev);break
   }
   case 'origin':{
    let x=info(id);navigate({type:'folder',id:x.root,path:x.folder,deep:false});select(id);break
@@ -696,6 +685,12 @@ async function act(a,id,el){
   case 'link':connectDialog(id||selected);break
   case 'existing':connectDialog(where.id,true);break
   case 'newLink':makeChannel('',id);break
+  case 'adoptPurpose':{
+   const field=dlg.querySelector('[name=description]')
+   field.value=info(id).suggestion
+   field.focus()
+   break
+  }
   case 'edit':makeChannel(id);break
   case 'new':makeChannel();break
   case 'editNote':makeNote(false,id);break
@@ -712,13 +707,13 @@ async function act(a,id,el){
   case 'restore':if(host){let raw=await native('import');if(raw)restoreJSON(raw)}else $('#restore').click();break
  }
 }
-document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!e.target.closest('[data-act="add"],[data-act="more"],[data-act="jump"],[data-act="library"],[data-act="sort"],[data-act="filter"]'))closePop()})
+document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!menu.anchor?.contains(e.target))closePop()})
 document.addEventListener('click',e=>{
  if(marking&&e.target.closest('.big')){placeMark(e);return}
  const el=e.target.closest('[data-act]')
  if(el){
   const a=el.dataset.act
-  if(!menu.hidden&&!menu.contains(el)&&['add','jump','library','sort','filter','more'].includes(a)){closePop();return}
+  if(!menu.hidden&&!menu.contains(el)&&menu.anchor===el){closePop();return}
   act(a,el.dataset.id||'',el).catch(err=>{console.warn(err);toast('Couldn’t complete that action. Check file access and try again.')})
  }
 })
@@ -777,35 +772,32 @@ document.ondrop=e=>{
 }
 async function start(){
  let state=await load()
+ const previousVersion=state?.prefs?.focusVersion
  if(state){db=state.db;prefs={...prefs,...state.prefs}}
- else{
-  db=examples()
-  for(let o of [...channels(),...roots()])o.example=true
-  save()
- }
- if(prefs.contextModel!==3){
-  if(state&&prefs.labels===1)prefs.labels=2
-  // Only extend the example connections. Keep existing titles, notes and user channels intact.
-  if(state&&db.items.radio?.example){
-   const demo=examples()
-   for(const id of ['objects','touch','color']){
-    const c=db.channels[id],e=c?.edges.radio,sample=demo.channels[id]
-    if(!c?.example||!e)continue
-    c.purpose??=sample.purpose
-    e.label??=sample.edges.radio.label
-    e.point??=sample.edges.radio.point
-   }
+ // The supplied archive is a snapshot. Preserve the user's files and edits on upgrades.
+ if(prefs.focusVersion!==4||(!db.roots.arena&&seedLibrary)){
+  if(prefs.focusVersion!==4){
+   prefs.labels=1
+   prefs.theme='light'
+   prefs.hide=true
   }
-  prefs.contextModel=3
+  if(seedLibrary){
+   for(const group of ['roots','items','channels'])
+    for(const [id,x] of Object.entries(seedLibrary[group]))db[group][id]??=x
+  }
+  prefs.focusVersion=4
   save()
  }
+ where=db.roots.arena?{type:'folder',id:'arena',path:db.roots.arena.name,deep:true}:{type:'folders'}
+ try{folderVisit=JSON.parse(localStorage.getItem('up.lastFolder'))||prefs.lastFolder}catch{}
+ if(folderVisit&&db.roots[folderVisit.where.id])locations.set(placeKey(folderVisit.where),folderVisit)
  document.documentElement.dataset.theme=prefs.theme
  if(host)document.body.classList.add('mac')
- if(host&&!state){prefs.hide=true;where={type:'folders'};save()}
+
  try{prefs.places=JSON.parse(localStorage.getItem('up.places'))||prefs.places}catch{}
  let s=prefs.resume
  try{s=JSON.parse(localStorage.getItem('up.resume'))||s}catch{}
- if(s?.where&&(!s.where.id||info(s.where.id)))restore(s)
+ if(previousVersion===4&&s?.where&&(!s.where.id||info(s.where.id)&&available(info(s.where.id))))restore(s)
  else render()
  new ResizeObserver(()=>{layoutView();bring()}).observe(view)
  window.onresize=closePop

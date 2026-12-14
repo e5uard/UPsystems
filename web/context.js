@@ -5,7 +5,7 @@ const who=()=>prefs.signature?.trim()||'You'
 const atDate=t=>t?new Date(t).toLocaleString('en',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):''
 const originName=x=>x.credit||x.source||(x.kind==='Link'?new URL(x.body).hostname:x.folder||x.kind)
 const purposeName=c=>purposes.includes(c.purpose)?c.purpose:'purpose'
-const chosenName=(x,e)=>e?.label||x.alias||x.name
+const chosenName=(x,e)=>e?.label||x.alias||x.caption||x.name
 function capture(x,method){
  return {method,by:who(),original:x.path||x.folder||'',firstName:x.name,channel:current()?.name||''}
 }
@@ -26,7 +26,7 @@ function related(c){
  }).filter(([,n])=>n).sort((a,b)=>b[1]-a[1])
  let html=ps.map(p=>button('inParent','<span>'+esc(p.name)+'</span><small>parent ↗</small>','',p.id,'overlap')).join('')
  html+=overlaps.map(([p,n])=>button('shared','<span>'+esc(p.name)+'</span><small>'+(where.shared===p.id?'show all ×':n+' shared')+'</small>','',p.id,'overlap'+(where.shared===p.id?' active':''),'See blocks shared with '+p.name)).join('')
- return '<div class="related">'+html+'</div>'+button('link','Connect channel ↗','',c.id,'bare')
+ return '<div class="related">'+(html||'<p>No shared files yet</p>')+'</div>'+button('link','Connect channel ↗','',c.id,'bare')
 }
 function purposeColumn(c){
  const last=prefs.places?.[c.id]
@@ -42,6 +42,8 @@ function recordPlace(){
 }
 function purposeField(c){
  return '<label>What starts this channel?<select name="purpose">'+purposes.map(p=>'<option '+(p===purposeName(c||{})?'selected':'')+'>'+p+'</option>').join('')+'</select></label>'+area('In your words','description',c?.description,'A detail, a question or something to try…')+
+ (c?.suggestion&&c.description!==c.suggestion?'<div class="proposal"><small>Suggested purpose</small><p>'+esc(c.suggestion)+'</p>'+button('adoptPurpose','Use this draft','',c.id,'soft')+'</div>':'')+
+ (c?.arena?'<details><summary>Original on Are.na</summary><p>'+esc(c.originalDescription)+'</p>'+button('arenaSource','View channel ↗','',c.id,'soft')+'</details>':'')+
  (c?.revisions?.length?'<details><summary>Earlier purposes · '+c.revisions.length+'</summary>'+c.revisions.map(r=>'<div class="version">'+esc(r.kind)+' · '+atDate(r.until)+'<p>'+esc(r.text)+'</p></div>').join('')+'</details>':'')
 }
 function sourceEditor(x){
@@ -53,7 +55,11 @@ function sourceEditor(x){
 function originPanel(x,edge){
  const lines=[]
  const put=(label,value)=>{if(value)lines.push('<div class="fact"><small>'+label+'</small><div>'+esc(value)+'</div></div>')}
- put('original',x.path||[x.folder,x.name].filter(Boolean).join(' / '))
+ put('posted by',x.uploader)
+ put('posted',atDate(x.posted))
+ put('description',x.description)
+ if(!x.arena)put('original',x.path||[x.folder,x.name].filter(Boolean).join(' / '))
+ else put('original title',x.originalTitle)
  if(x.capture?.original&&x.capture.original!==(x.path||x.folder))put('first location',x.capture.original)
  if(x.capture?.firstName!==x.name)put('first name',x.capture?.firstName)
  put('source',x.source||(x.kind==='Link'?x.body:''))
@@ -63,24 +69,24 @@ function originPanel(x,edge){
  put('saved by',x.capture?.by)
  put('first channel',x.capture?.channel)
  if(edge){
-  put('connected',atDate(edge.when))
-  put('connected by',edge.by)
-  put('via',edge.method)
+  if(edge.when!==x.added)put('connected',atDate(edge.when))
+  if(edge.by!==x.capture?.by)put('connected by',edge.by)
+  if(!x.arena||edge.method!=='Are.na connection')put('via',edge.method)
   if(edge.title&&edge.title!==db.channels[context]?.name)put('channel at the time',edge.title)
   put('from channel',edge.from)
   put('purpose at the time',edge.purpose)
  }
- return '<div class="origin">'+lines.join('')+'</div>'+button('sourceEdit','Edit source and credit','',x.id,'soft')+(/^https?:\/\//i.test(x.source||'')?button('sourceOpen','Open source ↗','',x.id,'soft'):'')
+ return '<div class="origin">'+lines.join('')+'</div>'+(x.arena?button('arenaSource','View on Are.na ↗','',x.id,'soft'):'')+button('sourceEdit','Edit source and credit','',x.id,'soft')+(/^https?:\/\//i.test(x.source||'')?button('sourceOpen','Open source ↗','',x.id,'soft'):'')
 }
 function edgeEditor(x,c,e){
  form('In '+c.name,field('Title in this channel','label',e.label,x.alias||x.name)+area('Why here?','why',e.note,'Which detail matters?')+'<p class="muted">Only this connection will change.</p>','Save',v=>{
-  if(e.note&&e.note!==v.why)e.history=[{note:e.note,when:e.edited||e.when},...(e.history||[])]
-  e.label=v.label.trim();e.note=v.why;e.edited=c.updated=Date.now()
+  if(e.note&&e.note!==v.why)e.history=[{note:e.note,draft:e.draft,when:e.edited||e.when},...(e.history||[])]
+  delete e.draft;e.label=v.label.trim();e.note=v.why;e.edited=c.updated=Date.now()
   save();dlg.close();inspect();layoutView();feedback('connect')
  })
 }
 function memoryText(x,e){
- return [chosenName(x,e),e?.note,x.credit,x.source,x.path||x.body||x.folder,
+ return [chosenName(x,e),e?.draft?'Draft · '+e.note:e?.note,x.credit,x.source,x.arena,x.path||x.body||x.folder,
   x.capture?.method,x.capture?.by,atDate(x.added),e?.when?'Connected '+atDate(e.when):'',e?.by,e?.from,e?.purpose,
   e?.point?'Detail at '+Math.round(e.point.x*100)+'% across, '+Math.round(e.point.y*100)+'% down':''].filter(Boolean).join('\n')
 }
@@ -110,6 +116,8 @@ function showMark(){
  big.querySelector('.marker')?.remove()
  if(!zoom||panel.hidden||!db.channels[context]?.edges[selected]?.point)return
  big.insertAdjacentHTML('beforeend','<i class="marker" hidden></i>')
+ const image=big.querySelector('img')
+ if(image&&!image.complete)image.addEventListener('load',positionMark,{once:true})
  markObserver=new ResizeObserver(positionMark)
  markObserver.observe(big)
  if(big.querySelector('img'))markObserver.observe(big.querySelector('img'))
