@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>UserPlace</string>
+<key>CFBundleDisplayName</key><string>UserPlace</string>
+<key>CFBundleExecutable</key><string>UserPlace</string>
+<key>CFBundleIdentifier</key><string>local.userplace.desktop</string>
+<key>CFBundleIconFile</key><string>UserPlace.icns</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSDocumentsFolderUsageDescription</key><string>UserPlace reads the documents you choose to show previews and keep links to them.</string>
+<key>NSDesktopFolderUsageDescription</key><string>UserPlace reads the Desktop items you choose to preview.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>UserPlace reads the downloads you choose to preview.</string>
+<key>NSRemovableVolumesUsageDescription</key><string>UserPlace reads files on the drives you choose to preview.</string>
+<key>NSNetworkVolumesUsageDescription</key><string>UserPlace reads files on the volumes you choose to preview.</string>
+</dict></plist>
