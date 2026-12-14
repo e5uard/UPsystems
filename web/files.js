@@ -34,7 +34,7 @@ function save(){
     if(host)await native('write',{json:JSON.stringify(state)})
     else await storage('put','state',state)
    }
-  }catch{toast('Couldn’t save. Export a copy in Settings.',6000)}
+  }catch{studies.storageError();toast('Couldn’t save. Export a copy in Settings.',6000)}
   writing=null
  }
  writing=write()

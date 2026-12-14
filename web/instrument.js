@@ -19,12 +19,11 @@ function feedback(key){
  unlockSound()
  if(!audio||audio.state!=='running'&&audio.state!=='suspended')return
  if(key==='step'){previewTick();return}
+ if(['panel','switch','open','close','connect'].includes(key)){paperSound(key);return}
  // Frequency, gain, decay, impact noise, second contact delay
  const [freq,gain,duration,noise,delay]={
   scroll:[730,.014,.012,.88,0],select:[425,.026,.021,.63,0],
-  open:[248,.045,.043,.6,.014],close:[181,.044,.04,.48,0],
-  panel:[290,.031,.047,.89,0],connect:[420,.043,.029,.56,.026],
-  size:[545,.019,.016,.65,0],switch:[387,.027,.02,.78,.009]
+  size:[545,.019,.016,.65,0]
  }[key]
  const rate=audio.sampleRate,b=audio.createBuffer(1,Math.ceil(rate*(duration+delay+.01)),rate),d=b.getChannelData(0)
  function strike(offset,weight){
@@ -40,6 +39,27 @@ function feedback(key){
  if(delay)strike(Math.floor(rate*delay),1)
  const source=audio.createBufferSource()
  source.buffer=b;source.connect(audio.destination);source.start()
+}
+// A padded stop with a little surface friction. No pitched tone or double beep.
+function paperSound(key){
+ const [length,gain]={
+  panel:[.056,.058],open:[.061,.052],close:[.045,.047],
+  switch:[.029,.041],connect:[.072,.061]
+ }[key]
+ const rate=audio.sampleRate,b=audio.createBuffer(1,Math.ceil(rate*length),rate)
+ const data=b.getChannelData(0)
+ const pole=hz=>1-Math.exp(-2*Math.PI*hz/rate)
+ const a=pole(880),low=pole(145),high=pole(3100)
+ let soft=0,base=0,edge=0
+ for(let i=0;i<data.length;i++){
+  const t=i/rate,lengthRatio=t/length,n=Math.random()*2-1
+  soft+=a*(n-soft);base+=low*(soft-base);edge+=high*(n-edge)
+  const contact=(soft-base)*Math.exp(-6*lengthRatio)
+  const rub=(edge-soft)*lengthRatio*Math.exp(-4*lengthRatio)
+  data[i]=gain*(contact+rub)*Math.min(1,t/.0018)*(1-lengthRatio)
+ }
+ const player=audio.createBufferSource()
+ player.buffer=b;player.connect(audio.destination);player.start()
 }
 function mountDivider(){
  const bar=document.createElement('div')

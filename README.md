@@ -1,11 +1,24 @@
-# UPsystems
-a personal media place where you navigate connected files and folders into channels, preserving the context.
+# UPsystems · UserPlace 0.5
 
-## UserPlace 0.4
+UserPlace is a local workspace for following an idea into the world. Find a reference where you left it. Compare it with something else, try a change, and come back with a result or another person's account. You decide what to do next.
 
-A visual library for Mac files, links and notes. One original can have several uses. Each use gets its own explanation.
+## Studies
 
-## Try this first
+Open a file and press **S** or choose **Studies**. From the library you can also turn through pictures in your current view, choose a reference or write with no file attached. The overlapping leaves open the same workspace on a phone.
+
+1. Choose **Compare** to put two things side by side. **Swap** reverses them. **Mark** places a point on a picture. Remove either with ×. All of this is temporary until you write and keep an entry. Click a caption for its source.
+2. **I noticed** lets you write what happened. **I wonder** leaves a question open. **I want to** records an intention. **I’ll try** keeps an attempt, its expected result, what might change your mind and the circumstances. Only the main thought is required. The menu above your text offers other kinds, including a plain note.
+3. Choose **Record result** on the attempt. You can replace the pictures with a new one from the library. Your original expectation stays visible. To add a correction, another interpretation or contrary evidence, choose **Respond** and change **Follows** to the relationship you mean. You can follow the link in either direction.
+4. **Review** brings together the questions, claims, attempts, results, challenges, decisions and alternatives. Selecting an entry takes you back to its place. Set or revise an intention here when the purpose shifts. A decision can change direction, pause or stop. A **Next step** stays in view until later action. Leave it empty if you are just exploring.
+5. The **Studies** menu searches across studies and lists unfinished drafts. Open a file’s **Context** to return to the studies that used it. **Esc** returns to the library. Closing a study keeps its text draft on that device. **New study** starts another. **…** saves the current study as readable text or deletes it from this device.
+
+## Ask someone about one entry
+
+Use **Ask someone**. Read and edit the excerpt, ask your question and optionally include one re-encoded preview, up to 800 pixels on its longest side. Check it for sensitive details. The full frame and its mark are visible. The invitation includes a random reply code. It omits filenames, paths, the rest of the study and your private notes unless you include them in the text or image.
+
+Save **Invitation.html** and give it to the person yourself. They can open the file in a browser offline, write a perspective, and return **Reply.json**. As with other downloaded HTML files, only open invitations from trusted senders. Use **Exchange → Read a reply** on the original device and browser profile. Review the content before keeping it. Responses use the name the contributor supplies. The app cannot authenticate the name or establish that a statement is true. This is asynchronous exchange by file. There is no live server for collaboration, no remote access to your library and no recall of copies you give away.
+
+## Files and channels
 
 1. Unzip the download, move **UserPlace.app** to Applications and open it. The source build starts in **Folders**. Choose **Add → Add folder** or drop it from Finder. UserPlace reads the originals in place.
 2. Select **Hide nested files** for a folder-by-folder view. Select **Include subfolders** for a single grid. Click a name in the path to go back to that level.
@@ -43,8 +56,8 @@ The public source starts with a blank library. It includes no personal snapshot 
 - In the grid, use **… → Filter and captions** to choose the visible file types and caption detail. Use the folder name to switch locations. Choose **…** to refresh a Mac folder after moving or downloading files. The browser has a reconnect action instead.
 - In the Mac context panel, **… → Copy file** places the original file URL on the pasteboard. **Reveal in Finder** selects the source. **Open** hands common media and document types to macOS. Other formats are revealed for you to choose the application in Finder.
 - **Copy reference** takes a readable name, source or text, and the current reason, ready to paste into a brief. With a channel open, Settings offers a Markdown export of its direct members.
-- **JSON export** contains names, locations, channel descriptions, current and earlier reasons, links and note bodies. It excludes original file bytes. Review private paths and earlier notes before sharing. Import merges by ID, keeping existing records and existing versions of the same connections. Importing JSON grants no file access. Files may need to be added again. Avoid treating the export as a backup of the originals.
-- The example photos are generated studies. The posters, video, test sounds, code and notes were made for this demo. They are illustrative examples, with no claims about real product models or the user's own activity. The Lucide license is included.
+- **JSON export** contains names, locations, channel descriptions, current and earlier reasons, links, notes and studies with accepted replies. Unfinished drafts and outstanding invitation records stay in local preferences. A merge extends matching study histories and keeps divergent histories separately. It excludes original file bytes. Review private paths and earlier notes before sharing. Import merges by ID, keeping existing records and existing versions of the same connections. Importing JSON grants no file access. Files may need to be added again. Avoid treating the export as a backup of the originals.
+- Personal files are absent from this repository. The Lucide license is included.
 
 ## Shortcuts
 
@@ -54,6 +67,7 @@ The public source starts with a blank library. It includes no personal snapshot 
 | Enter or go up a level | Return or ⌘↓, then ⌘↑ |
 | Preview selection and return | Space |
 | Context / Connect | I / C |
+| Open studies / Keep an entry | S / ⌘ Return |
 | Search | ⌘K or / |
 | Back / Forward | ⌘[ / ⌘] |
 | Channel rows / Grid / List | 1 / 2 / 3 |
@@ -71,8 +85,8 @@ Cloud-only files are intended to show a placeholder until a download is requeste
 
 ## Verification
 
-The 0.4 interface was exercised under WebKit on Linux with a simulated Mac bridge. This did not measure cold Mac filesystem access or iCloud. The universal binary was cross-compiled. Its per-page and bundle resource hashes were checked. No Apple Developer ID is embedded. The macOS host, trackpad response, system dialogs, iCloud handling and install behavior still require on-device validation.
+The 0.5 interface was exercised under WebKit on Linux with a simulated Mac bridge. This did not measure cold Mac filesystem access or iCloud. The universal binary was cross-compiled. Its per-page and bundle resource hashes were checked. No Apple Developer ID is embedded. The macOS host, trackpad response, system dialogs, iCloud handling and install behavior still require on-device validation.
 
-To run the context checks with Node and Playwright installed, run `node tests/context.cjs` from the repository root. Set `WEBKIT=1` for WebKit or `TEST_URL` to test an HTTP server hosting `web/`. The checks use a temporary browser profile.
+To run the context checks with Node and Playwright installed, run `node tests/context.cjs` and `node tests/studies.cjs` from the repository root. Set `WEBKIT=1` for WebKit or `TEST_URL` to test an HTTP server hosting `web/`. The checks use a temporary browser profile.
 
 Read **Design.md** for the thinking behind the model and the next tests.

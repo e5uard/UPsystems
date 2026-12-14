@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob: userplace-media:; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>UserPlace</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="detail.css">
-<script defer src="icons.js"></script><script defer src="data.js"></script><script defer src="files.js"></script><script defer src="guide.js"></script><script defer src="context.js"></script><script defer src="instrument.js"></script><script defer src="focus.js"></script><script defer src="app.js"></script>
-<link rel="stylesheet" href="focus.css">
+<script defer src="icons.js"></script><script defer src="data.js"></script><script defer src="files.js"></script><script defer src="guide.js"></script><script defer src="context.js"></script><script defer src="instrument.js"></script><script defer src="focus.js"></script><script defer src="study-model.js"></script><script defer src="exchange.js"></script><script defer src="studies.js"></script><script defer src="app.js"></script>
+<link rel="stylesheet" href="focus.css"><link rel="stylesheet" href="studies.css">
 </head>
 <body>
 <header id="bar"></header>
@@ -16,6 +16,8 @@
 <div id="notice" role="status" hidden></div>
 <div id="menu" hidden></div>
 <dialog></dialog>
+<dialog id="studies" aria-label="Studies"></dialog>
+<dialog id="studySheet" aria-labelledby="studySheetTitle"></dialog>
 <div id="drop" hidden>Drop to add to your library</div>
 <input type="file" id="files" multiple hidden><input type="file" id="folders" webkitdirectory multiple hidden><input type="file" id="restore" accept=".json" hidden>
 </body></html>

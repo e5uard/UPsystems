@@ -1,4 +1,10 @@
 const fieldGuide = `<div class="guide">
+<h3>Work with a question</h3>
+<p>Choose Studies or press S. Turn through the pictures here, or begin with just a thought. Choose Compare to set two things together. Mark a detail on either. Keep saves the thought and its references. Escape returns to your folder.</p>
+<h3>Try something</h3>
+<p>Use the menu above the writing area to choose Attempt. Write what you expect. Later, choose Record result. Respond links another thought to an earlier one. Choose Challenges or Revises when you disagree. Review brings the different accounts back together. You can leave things unresolved.</p>
+<h3>Ask for another view</h3>
+<p>Ask someone saves an invitation with an excerpt and an optional picture. You send it. They open it in a browser and return a reply file. Choose Exchange → Read a reply on this device. Check the name yourself before keeping it.</p>
 <h3>Browse a folder</h3>
 <p>Choose Add → Add folder, or drop a folder from Finder. Include subfolders brings every depth into one grid. Hide nested files lets you step into folders. Click an earlier name in the path to go back.</p>
 <h3>One original, several reasons</h3>

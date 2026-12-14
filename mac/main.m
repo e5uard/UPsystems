@@ -256,6 +256,16 @@ static NSString *readText(NSURL *url){
         if([@[@"https",@"http"] containsObject:url.scheme.lowercaseString])[[NSWorkspace sharedWorkspace] openURL:url];
         reply(@YES,nil);return;
     }
+    if([cmd isEqual:@"bundledImage"]){
+        NSString *name=m[@"name"];
+        if(![name.lastPathComponent isEqual:name]){
+            reply(nil,@"Invalid preview");return;
+        }
+        NSURL *media=[[[NSBundle mainBundle] resourceURL] URLByAppendingPathComponent:@"web/media"];
+        NSURL *url=[media URLByAppendingPathComponent:name];
+        if(![url.pathExtension isEqual:@"webp"]||!isLocal(url)){reply(nil,@"Preview unavailable");return;}
+        reply(urlData([NSData dataWithContentsOfURL:url],@"image/webp"),nil);return;
+    }
     if([cmd isEqual:@"export"]){
         NSSavePanel *panel=[NSSavePanel savePanel];[panel setNameFieldStringValue:[m[@"name"] lastPathComponent]];
         [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result){

@@ -1,6 +1,10 @@
 'use strict'
 // The path, file stage and footer occupy the same slots in each view.
 Object.assign(icons,{
+ study:'<g stroke="none"><path fill="#cbcf96" d="M1 4h5a10 10 0 0 1 10 10v6h-5A10 10 0 0 1 1 10z"/><path fill="#e69c74" d="M23 4h-5A10 10 0 0 0 8 14v6h5a10 10 0 0 0 10-10z"/><path fill="#5d5036" d="M12 6a10 10 0 0 0-4 8v5.55q4 .9 8 0V14a10 10 0 0 0-4-8z"/></g>',
+ cross:'<circle cx="12" cy="12" r="7.5"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/>',
+ swap:'<path d="M2 7h20l-5-5m5 15H2l5 5"/>',
+ people:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 6 0 0 1 14 0v1M16 4a4 4 0 0 1 0 8m2 3a6 6 0 0 1 4 6"/>',
  folio:'<path d="M2 19V5h7l2 2h10v3M2 19h17l3-9H5z" stroke-linejoin="miter"/>',
  contact:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" stroke-linejoin="miter"/>',
  plate:'<path d="M3 3h18v18H3z" stroke-linejoin="miter"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>',
@@ -36,9 +40,12 @@ function switchLibrary(id){
  }
  navigate({type:id})
 }
+function studyButton(){
+ return button('study','<span>Studies</span>','study','','launch','Open studies · S')
+}
 function header(){
  if(!$('#search')){
-  bar.innerHTML='<nav id="path" aria-label="Path"></nav><div class="right">'+ib('search','search','Search  ⌘K')+'<label class="search"><input autocomplete="off" aria-label="Search" id="search" spellcheck="false">'+ib('clear','x','Clear search')+'</label>'+button('add','<span>Add</span>','plus','','add','Add files, folders or a channel')+ib('more','ellipsis','More options')+'</div>'
+  bar.innerHTML='<nav id="path" aria-label="Path"></nav><div class="right">'+studyButton()+ib('search','search','Search  ⌘K')+'<label class="search"><input autocomplete="off" aria-label="Search" id="search" spellcheck="false">'+ib('clear','x','Clear search')+'</label>'+button('add','<span>Add</span>','plus','','add','Add files, folders or a channel')+ib('more','ellipsis','More options')+'</div>'
   $('#search').oninput=e=>{
    if(!priorSearch)priorSearch=snapshot()
    query=e.target.value;selected=context=filter='';panel.hidden=true;view.scrollTop=0;render()
@@ -108,7 +115,7 @@ function viewerButtons(){
  const x=info(selected),idx=visible.indexOf(selected)
  const prev=visible.slice(0,idx).some(id=>db.items[id]),next=visible.slice(idx+1).some(id=>db.items[id])
  const arrow=(a,s,enabled)=>ib(a,'chevron-'+s,a==='prevItem'?'Previous':'Next').replace('<button','<button '+(enabled?'':'disabled'))
- return '<div class="viewerButtons">'+button('closeZoom','<span>'+esc(currentTitle())+'</span>','corner-up-left','','return','Return to '+esc(currentTitle()))+'<div class="filename">'+esc(chosenName(x,db.channels[context]?.edges[x.id]))+'</div><div>'+button('link','Connect','pair',x.id)+button('panel','Context','panel-right','',panel.hidden?'':'active')+'</div></div><div class="transport">'+arrow('prevItem','left',prev)+'<span>'+pad(idx+1)+' / '+pad(visible.length)+'</span>'+arrow('nextItem','right',next)+'</div>'
+ return '<div class="viewerButtons">'+button('closeZoom','<span>'+esc(currentTitle())+'</span>','corner-up-left','','return','Return to '+esc(currentTitle()))+'<div class="filename">'+esc(chosenName(x,db.channels[context]?.edges[x.id]))+'</div><div>'+studyButton()+button('link','<span>Connect</span>','pair',x.id,'','Connect')+button('panel','<span>Context</span>','panel-right','',panel.hidden?'':'active','Context')+'</div></div><div class="transport">'+arrow('prevItem','left',prev)+'<span>'+pad(idx+1)+' / '+pad(visible.length)+'</span>'+arrow('nextItem','right',next)+'</div>'
 }
 function updateViewer(){
  if(!zoom)return

@@ -332,7 +332,7 @@ function inspect(){
  const photo=!zoom?'<div class="insPic" data-act="preview">'+mini(x)+'</div>':''
  panel.innerHTML=(!zoom?'<div class="ahead">'+ib('panel','x','Close context')+'</div>':'')+
   '<div class="inside">'+photo+head+source+(chan?'<p>'+esc(x.description)+'</p>':'')+
-  why+use+earlier+actions+(!folder?origin+(open?details:'')+other+neighbours(c,x.id):'')+'</div>'
+  why+use+earlier+actions+(x.kind?studies.links(x.id):'')+(!folder?origin+(open?details:'')+other+neighbours(c,x.id):'')+'</div>'
  const facts=panel.querySelector('.facts')
  if(facts&&x.kind==='Image'&&!x.cloud&&!x.missing){
   const showDimensions=size=>{
@@ -458,7 +458,8 @@ function connectDialog(id,reverse=false){
  }
 }
 function settings(){
- modal('Settings','<div class="settings">'+[['sound','Interaction sounds'],['haptic','Trackpad feedback'],['light','Light appearance']].filter(([k])=>(k!=='haptic'||host)).map(([k,l])=>'<label>'+l+'<input type="checkbox" data-pref="'+k+'" '+((k==='light'?prefs.theme==='light':prefs[k])?'checked':'')+'></label>').join('')+'</div>'+field('Saved by','signature',prefs.signature,'You')+'<h3>Library</h3><p class="muted">Export includes notes, connections and file locations. Originals stay on your device.</p><div class="actions">'+button('export','Export JSON','download','','soft')+button('restore','Import JSON','upload','','soft')+'</div>'+(current()?button('markdown','Export channel as Markdown','file-text','','soft'):'')+'<hr>'+button('keys','Shortcuts','keyboard','','subtle')+button('guide','Field guide','book-open','','subtle')+(!host&&location.protocol!=='file:'?'<div class="downloads">'+(seedLibrary?'<a href="UserPlace-Mac.zip" download>Mac app ↗</a>':'')+'<a href="https://github.com/e5uard/UPsystems" target="_blank" rel="noopener noreferrer">Source &amp; guide ↗</a></div>':''))
+ if(studies.active())return
+ modal('Settings','<div class="settings">'+[['sound','Interaction sounds'],['haptic','Trackpad feedback'],['light','Light appearance']].filter(([k])=>(k!=='haptic'||host)).map(([k,l])=>'<label>'+l+'<input type="checkbox" data-pref="'+k+'" '+((k==='light'?prefs.theme==='light':prefs[k])?'checked':'')+'></label>').join('')+'</div>'+field('Saved by','signature',prefs.signature,'You')+'<h3>Library</h3><p class="muted">Export includes studies, replies, notes, connections and file locations. Originals stay on your device.</p><div class="actions">'+button('export','Export JSON','download','','soft')+button('restore','Import JSON','upload','','soft')+'</div>'+(current()?button('markdown','Export channel as Markdown','file-text','','soft'):'')+'<hr>'+button('keys','Shortcuts','keyboard','','subtle')+button('guide','Field guide','book-open','','subtle')+(!host&&location.protocol!=='file:'?'<div class="downloads">'+(seedLibrary?'<a href="UserPlace-Mac.zip" download>Mac app ↗</a>':'')+'<a href="https://github.com/e5uard/UPsystems" target="_blank" rel="noopener noreferrer">Source &amp; guide ↗</a></div>':''))
  dlg.querySelector('[name=signature]').oninput=e=>{prefs.signature=e.target.value;save()}
  dlg.querySelectorAll('[data-pref]').forEach(input=>input.onchange=()=>{
    let k=input.dataset.pref
@@ -469,7 +470,7 @@ function settings(){
  })
 }
 function shortcuts(){
- modal('Keyboard shortcuts','<div class="shortcuts">'+[['Move selection','← ↑ ↓ →'],['Enter folder or preview','Return / ⌘ ↓'],['Up one level','⌘ ↑'],['Preview or return','Space'],['Open context','I'],['Connect selection','C'],['Search library','⌘ K or /'],['Back or forward','⌘ [   ⌘ ]'],['Switch view','1   2   3'],['Adjust grid size','−   +'],['Settings','⌘ ,'],['Close or go back','Esc']].map(([a,b])=>'<p>'+a+kbd(b)+'</p>').join('')+'</div>')
+ modal('Keyboard shortcuts','<div class="shortcuts">'+[['Open studies','S'],['Move selection','← ↑ ↓ →'],['Enter folder or preview','Return / ⌘ ↓'],['Up one level','⌘ ↑'],['Preview or return','Space'],['Open context','I'],['Connect selection','C'],['Search library','⌘ K or /'],['Back or forward','⌘ [   ⌘ ]'],['Switch view','1   2   3'],['Adjust grid size','−   +'],['Settings','⌘ ,'],['Close or go back','Esc']].map(([a,b])=>'<p>'+a+kbd(b)+'</p>').join('')+'</div>')
 }
 function saveMD(){
  let c=current()
@@ -507,15 +508,17 @@ function verifyImport(raw){
    }
   }
  }
+ if(data.studies!==undefined)verifyStudies(data.studies,safe)
  return data
 }
 function restoreJSON(raw){
  try{
   const data=verifyImport(raw)
-  modal('Import connections?','<p>Merge '+count(Object.keys(data.channels).length,'channel')+' and '+count(Object.keys(data.items).length,'block')+'. Existing entries keep their current notes.</p><div class="submit">'+button('cancel','Cancel','','','soft')+button('merge','Merge','','','primary')+'</div>')
+  modal('Import connections?','<p>Merge '+count(Object.keys(data.channels).length,'channel')+', '+count(Object.keys(data.items).length,'block')+' and '+Object.keys(data.studies||{}).length+' studies. Existing entries keep their current notes.</p><div class="submit">'+button('cancel','Cancel','','','soft')+button('merge','Merge','','','primary')+'</div>')
   dlg.querySelector('[data-act=merge]').onclick=()=>{
    for(let [id,c] of Object.entries(data.channels))if(db.channels[id])db.channels[id].edges={...c.edges,...db.channels[id].edges}
    for(let key of ['items','channels','roots'])db[key]={...data[key],...db[key]}
+   mergeStudies(data.studies)
    save();dlg.close();navigate({type:'channels'});toast('Library merged')
   }
  }catch{toast('Choose a valid UserPlace JSON export.');dlg.close()}
@@ -550,6 +553,8 @@ async function act(a,id,el){
  if(a!=='cancel'&&menu.contains(el)){closePop();if(['sort','filter'].includes(a))el=$('[data-act=more]')}
  if(['add','search','more','link','insTab','tab','mode','level','filterKind','fold','sortby','shared','mark','unmark','deep','settings','edit','new','labels','library','jump','ancestor','home','cancel','slideL','slide'].includes(a))feedback('switch')
  switch(a){
+  case 'study':studies.open(zoom&&db.items[selected]?selected:'');break
+  case 'openStudy':studies.open(selected,id);break
   case 'shared':navigate({...where,shared:where.shared===id?'':id});break
   case 'resume':filter='';where={...where,shared:''};enter(id,true);break
   case 'sourceEdit':sourceEditor(info(selected));break
@@ -721,7 +726,7 @@ dlg.onclose=()=>{dlg.onclick=null}
 dlg.onpointerdown=e=>{if(e.target===dlg){let r=dlg.getBoundingClientRect();if(e.clientX<r.x||e.clientX>r.right||e.clientY<r.y||e.clientY>r.bottom)dlg.close()}}
 document.addEventListener('keydown',e=>{
  let cmd=e.metaKey||e.ctrlKey,k=e.key,small=k.toLowerCase(),text=e.target.matches('input,textarea,[contenteditable]')
- if(dlg.open)return
+ if(dlg.open||studies.active())return
  if(k==='Escape'){
   if(marking){inspect();e.preventDefault();return}
   if(!menu.hidden)closePop()
@@ -748,7 +753,8 @@ document.addEventListener('keydown',e=>{
  }else if(k.startsWith('Arrow')){
   const dy=zoom?1:layout.cols
   move(({ArrowLeft:-1,ArrowRight:1,ArrowUp:-dy,ArrowDown:dy})[k])
- }else if(small==='i')togglePanel()
+ }else if(small==='s')studies.open(db.items[selected]?selected:'')
+ else if(small==='i')togglePanel()
  else if(small==='c')connectDialog(selected||visible[0])
  else if(k===' '||k==='Enter')playPreview()
  else if(k==='?')shortcuts()
@@ -762,11 +768,11 @@ document.addEventListener('keydown',e=>{
 })
 for(let input of [$('#files'),$('#folders')])input.onchange=()=>{webFiles([...input.files],input.id==='folders');input.value=''}
 $('#restore').onchange=async e=>{let f=e.target.files[0];if(f)restoreJSON(await f.text());e.target.value=''}
-document.ondragover=e=>{e.preventDefault();if(!host&&e.dataTransfer.types.includes('Files'))$('#drop').hidden=false}
+document.ondragover=e=>{e.preventDefault();if(!host&&!studies.active()&&e.dataTransfer.types.includes('Files'))$('#drop').hidden=false}
 document.ondragleave=e=>{if(!e.relatedTarget)$('#drop').hidden=true}
 document.ondrop=e=>{
  e.preventDefault();$('#drop').hidden=true
- if(host)return
+ if(host||studies.active())return
  reselect=null
  dropped([...e.dataTransfer.items].map(i=>i.webkitGetAsEntry?.()),[...e.dataTransfer.files]).catch(()=>toast('Couldn’t read these files'))
 }
