@@ -65,18 +65,23 @@ function mount(folder,files,oldRoot){
   if(item && !oldRoot&&(item.size!==file.size||item.modified!==file.lastModified))item=null
   const id=item?.id||uid()
   db.items[id]={id,name:file.name,kind:fileKind(file.name),root,folder,size:file.size,added:item?.added||Date.now(),modified:file.lastModified}
+  const block=db.items[id]
+  block.added=item?.added||block.added
+  block.capture=item?.capture||capture(block,webMethod||'File picker')
+  for(const k of ['credit','source','alias'])if(item?.[k])block[k]=item[k]
   originals.set(id,file);list.push(id)
  }
  return {root,list}
 }
-let reselect=null
+let reselect=null,webMethod=""
 async function choose(folder,root){
  closePop()
  if(host){
   try{await native(root?'rescan':'choose',{folder,root:root||''})}catch(e){toast(String(e))}
- }else{ reselect=root;$(folder?'#folders':'#files').click() }
+ }else{ webMethod=folder?'Folder picker':'File picker';reselect=root;$(folder?'#folders':'#files').click() }
 }
 async function dropped(items,files){
+ webMethod='Drag and drop'
  let out=[]
  async function visit(entry,path){
   if(!entry||entry.name.startsWith('.'))return
@@ -108,11 +113,12 @@ function finishFiles(root,ids,refresh){
  let channel=where.type==='channel'&&!refresh?where.id:null
  if(channel){
   const c=db.channels[channel], additions={},when=Date.now()
-  for(const id of ids)if(!c.edges[id])additions[id]={note:'',when}
+  for(const id of ids)if(!c.edges[id])additions[id]=connection(c,id,'',when,'Added to channel')
   c.edges={...additions,...c.edges};c.updated=when
-  filter='';query=''
+  filter='';query='';where={...where,shared:''}
  }
  save()
+ if(!refresh)feedback('connect')
  if(refresh){render();toast('Folder refreshed');return}
  if(channel){render();openContext(ids[0],channel);toast('Connected '+count(ids.length,'block'));return}
  if(where.type==='folder'&&where.id===root)render()
@@ -128,7 +134,11 @@ window.receiveFiles=(root,batch,done,refresh)=>{
   if(refresh)for(const x of Object.values(db.items))if(x.root===root.id)x.missing=true
  }
  for(let x of batch){
-  x.kind=fileKind(x.name);x.added=db.items[x.id]?.added||Date.now();db.items[x.id]=x
+  const prior=db.items[x.id]
+  x.kind=fileKind(x.name);x.added=prior?.added||Date.now()
+  x.capture=prior?.capture||(prior?{original:prior.path,firstName:prior.name}:capture(x,root.method||'Added from Mac'))
+  for(const k of ['credit','source','alias'])if(prior?.[k])x[k]=prior[k]
+  db.items[x.id]=x
   inScan.push(x.id)
  }
  scancount+=batch.length
@@ -203,7 +213,7 @@ function hydrate(parent){
     if(x.kind==='Text'||x.kind==='Code')el.innerHTML='<pre>'+esc(src)+'</pre>'
     else{
      let tag=x.kind==='Video'&&(!host||full)?'video':x.kind==='Audio'?'audio':'img'
-     let media=document.createElement(tag);media.onloadedmetadata=media.onload=()=>el.classList.remove('waiting')
+     let media=document.createElement(tag);media.onloadedmetadata=media.onload=()=>{el.classList.remove('waiting');if(full)positionMark()}
      media.onerror=()=>{el.classList.remove('waiting');el.innerHTML=fallback(x,full)}
      if(tag!=='img'){media.controls=full;media.preload='metadata';media.playsInline=true;media.muted=!full}
      media.src=src;el.replaceChildren(media)

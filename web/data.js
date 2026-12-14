@@ -56,5 +56,16 @@ export const release = {
  channel('color','Color Studies',5,104,'When is a color an instruction?',{steps:'The orange marks the turn at the top.',colors:'A rule to try, then break.',radio:'Sample the orange case against the warm ivory dial. Try reversing the colors so only the moving part stands out.',type:'Test a smaller interval between the two inks.',palit:'Keep the source next to the sample.',lamp:'The shade gets warmer near its lower edge.'});
  channel('light','Light & Atmosphere',6,152,'What makes a room feel quiet?',{cedar:'Separate the planes with mist.',bluff:'This is the light I want for the last shot.',lamp:'A pool of warm light can make a room within a room.',room:'Let the lamp stay off until the last frame.',grain:'Print tests for the shadows.'});
  channel('read','Tools for Thinking',7,206,'Ways to keep a thought across tools and time.',{palit:'Capture the origin while it is still known.',family:'Small actions should preserve the last view.',arena:'An object can be a route to another collection.',luce:'Which actions should stay predictable by touch?',touch:'A small project for testing these ideas.'});
+ db.channels.objects.purpose='observation'
+ db.channels.objects.description='A handle tells you how to carry a radio before you touch it. What else can a shape explain?'
+ db.channels.touch.purpose='proposal'
+ db.channels.motion.purpose='intention'
+ db.channels.motion.description='Give each physical stop a sound you can distinguish with your eyes closed.'
+ Object.assign(db.channels.objects.edges.radio,{label:'The handle is the instruction',point:{x:.47,y:.161}})
+ Object.assign(db.channels.touch.edges.radio,{label:'Tuning by touch',point:{x:.75,y:.59}})
+ Object.assign(db.channels.color.edges.radio,{label:'Where orange meets ivory',point:{x:.615,y:.47}})
+ for(const channel of Object.values(db.channels))for(const edge of Object.values(channel.edges)){
+  edge.purpose=channel.description;edge.by='Example library'
+ }
  return db
 }

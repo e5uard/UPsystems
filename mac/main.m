@@ -46,7 +46,7 @@ static NSString *readText(NSURL *url){
 @property(strong) NSMutableDictionary *registry;
 @property(strong) NSMutableDictionary *folders;
 @property BOOL scanning;
--(void)scan:(NSArray *)urls refresh:(BOOL)refresh;
+-(void)scan:(NSArray *)urls refresh:(BOOL)refresh method:(NSString *)method;
 @end
 
 @implementation Desk
@@ -61,7 +61,7 @@ static NSString *readText(NSURL *url){
 -(BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
     NSArray *urls=[self fileURLs:sender];
     if(!urls.count)return NO;
-    [(App *)[[NSApplication sharedApplication] delegate] scan:urls refresh:NO];
+    [(App *)[[NSApplication sharedApplication] delegate] scan:urls refresh:NO method:@"Drag and drop"];
     return YES;
 }
 @end
@@ -142,7 +142,7 @@ static NSString *readText(NSURL *url){
         [self.web evaluateJavaScript:js completionHandler:nil];
     });
 }
--(void)scan:(NSArray *)urls refresh:(BOOL)refresh{
+-(void)scan:(NSArray *)urls refresh:(BOOL)refresh method:(NSString *)method{
     if(self.scanning||!urls.count)return;
     self.scanning=YES;
     dispatch_async(background(),^{
@@ -162,7 +162,7 @@ static NSString *readText(NSURL *url){
                 key=match;
             }
             NSString *name=folder?first.lastPathComponent:@"Selected files";
-            NSDictionary *root=@{@"id":key,@"name":name,@"local":@YES};
+            NSDictionary *root=@{@"id":key,@"name":name,@"local":@YES,@"method":method};
             NSMutableArray *batch=[NSMutableArray new];
             for(NSURL *url in urls){
                 BOOL directory=NO;[fm() fileExistsAtPath:url.path isDirectory:&directory];
@@ -241,7 +241,10 @@ static NSString *readText(NSURL *url){
         reply(@YES,nil);return;
     }
     if([cmd isEqual:@"feel"]){
-        [[NSHapticFeedbackManager defaultPerformer] performFeedbackPattern:NSHapticFeedbackPatternAlignment performanceTime:NSHapticFeedbackPerformanceTimeNow];
+        NSString *key=m[@"key"];
+        long pattern=[key isEqual:@"connect"]?NSHapticFeedbackPatternLevelChange:
+            ([@[@"open",@"close",@"switch"] containsObject:key]?NSHapticFeedbackPatternGeneric:NSHapticFeedbackPatternAlignment);
+        [[NSHapticFeedbackManager defaultPerformer] performFeedbackPattern:pattern performanceTime:NSHapticFeedbackPerformanceTimeNow];
         reply(@YES,nil);return;
     }
     if([cmd isEqual:@"copy"]){
@@ -269,13 +272,13 @@ static NSString *readText(NSURL *url){
             if(result!=NSModalResponseOK){reply(@"" ,nil);return;}
             if(load){reply(readText(panel.URL)?:@"",nil);return;}
             if(self.scanning){reply(nil,@"Wait for indexing to finish.");return;}
-            [self scan:panel.URLs refresh:NO];reply(@YES,nil);
+            [self scan:panel.URLs refresh:NO method:folder?@"Folder picker":@"File picker"];reply(@YES,nil);
         }];return;
     }
     if([cmd isEqual:@"rescan"]){
         NSString *path=self.folders[m[@"root"]];
         if(path&&[fm() fileExistsAtPath:path]&&!self.scanning){
-            [self scan:@[[NSURL fileURLWithPath:path]] refresh:YES];reply(@YES,nil);
+            [self scan:@[[NSURL fileURLWithPath:path]] refresh:YES method:@"Folder refresh"];reply(@YES,nil);
         }else reply(nil,@"Choose the original folder again.");
         return;
     }

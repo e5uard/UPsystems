@@ -48,11 +48,13 @@ A channel inside another channel is a reference. Its own description stays the s
 
 ## Browsing and listening
 
-The route across the top is the navigation. Each earlier name opens that level. Search, Add and the menu sit on the same line. A channel shows its first few blocks at their own proportions. The grid leaves the unused area around each image black. The resource and its notes share one viewer. Changing the selected connection replaces only the explanation.
+The route across the top is the navigation. Each earlier name opens that level. Search, Add and the menu sit on the same line. A channel shows its first few blocks at their own proportions. The grid leaves the unused area around each image black. The resource and its notes share one viewer. Changing the selected connection leaves the image still while the title, explanation and marked detail change.
 
-The spacing and tonal scale draw on the public [Are.na channel](https://www.are.na/gustav-bodin/cleana-items) and [profile](https://www.are.na/gustav-bodin) layouts. UserPlace uses the Arial and Helvetica fallbacks from the site's font stack. Connections stay personal. Their notes and dates take the place of public comments and social metadata.
+The spacing and tonal scale draw on the public [Are.na channel](https://www.are.na/gustav-bodin/cleana-items) and [profile](https://www.are.na/gustav-bodin) layouts. UserPlace looks for Univers locally and falls back to Helvetica Neue, Helvetica or Arial. Connections stay personal. Their notes and dates take the place of public comments and social metadata.
 
-Only changing the active preview makes a sound. The short, dry tick uses the original selection sound. A supported trackpad also receives an alignment pulse. Each can be turned off in Settings. Scrolling, opening menus, saving and connecting are quiet.
+The tick between images is the reference sound. Shorter impacts acknowledge selection, scrolling and resizing. Connecting a block gives a double contact. Settings controls sound and Mac trackpad feedback separately.
+
+A channel can start with one sentence. When the proposal changes, the original question stays in the purpose history. Each new connection remembers the purpose at the time. The shared count lets someone ask which files link two investigations and switch between their different reasons for keeping a file. A point on a photo belongs to that connection. Its position follows the photo when the window changes size.
 
 ## How to decide whether to keep building
 
