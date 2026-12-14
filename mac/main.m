@@ -2,6 +2,7 @@
 #include "Interfaces.h"
 #else
 #import <Cocoa/Cocoa.h>
+#import <ImageIO/ImageIO.h>
 #import <WebKit/WebKit.h>
 #import <QuickLookThumbnailing/QuickLookThumbnailing.h>
 #endif
@@ -108,6 +109,9 @@ static NSString *readText(NSURL *url){
     [self.window setReleasedWhenClosed:NO];
     [self.window setMinSize:NSMakeSize(780,520)];
     [self.window setTitle:@"UserPlace"];
+    [self.window setTitleVisibility:NSWindowTitleHidden];
+    [self.window setTitlebarAppearsTransparent:YES];
+    [self.window setBackgroundColor:[NSColor blackColor]];
     [self.window setFrameAutosaveName:@"UserPlace.Main"];
     [self.window center];
     self.web=[[Desk alloc] initWithFrame:rect configuration:config];
@@ -231,9 +235,13 @@ static NSString *readText(NSURL *url){
             dispatch_async(dispatch_get_main_queue(),^{reply(@(ok),ok?nil:@"Save failed");});
         });return;
     }
+    if([cmd isEqual:@"title"]){
+        [self.window setTitle:m[@"title"]];
+        [self.window setBackgroundColor:[m[@"light"] boolValue]?[NSColor whiteColor]:[NSColor blackColor]];
+        reply(@YES,nil);return;
+    }
     if([cmd isEqual:@"feel"]){
-        NSString *k=m[@"key"];
-        [[NSHapticFeedbackManager defaultPerformer] performFeedbackPattern:([k isEqual:@"link"]?NSHapticFeedbackPatternLevelChange:[k isEqual:@"tick"]||[k isEqual:@"step"]?NSHapticFeedbackPatternAlignment:NSHapticFeedbackPatternGeneric) performanceTime:NSHapticFeedbackPerformanceTimeNow];
+        [[NSHapticFeedbackManager defaultPerformer] performFeedbackPattern:NSHapticFeedbackPatternAlignment performanceTime:NSHapticFeedbackPerformanceTimeNow];
         reply(@YES,nil);return;
     }
     if([cmd isEqual:@"copy"]){
@@ -277,6 +285,22 @@ static NSString *readText(NSURL *url){
         reply(nil,@"Refresh the folder to find this file.");return;
     }
     NSURL *url=[NSURL fileURLWithPath:path];
+    if([cmd isEqual:@"dimensions"]){
+        dispatch_async(background(),^{
+            @autoreleasepool {
+                NSString *result=@"";
+                CGImageSourceRef source=isLocal(url)?CGImageSourceCreateWithURL((__bridge CFURLRef)url,NULL):NULL;
+                if(source){
+                    NSDictionary *metadata=(__bridge_transfer NSDictionary *)CGImageSourceCopyPropertiesAtIndex(source,0,NULL);
+                    id w=metadata[(__bridge NSString *)kCGImagePropertyPixelWidth];
+                    id h=metadata[(__bridge NSString *)kCGImagePropertyPixelHeight];
+                    if(w&&h)result=[NSString stringWithFormat:@"%@ × %@",w,h];
+                    CFRelease(source);
+                }
+                dispatch_async(dispatch_get_main_queue(),^{reply(result,nil);});
+            }
+        });return;
+    }
     if([cmd isEqual:@"preview"]){
         [self preview:url full:[m[@"full"] boolValue] text:[m[@"text"] boolValue] reply:reply];return;
     }

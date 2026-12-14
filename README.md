@@ -7,12 +7,11 @@ A visual library for Mac files, links and notes. One original can have several u
 
 ## Try this first
 
-1. Open the **orange radio** in Industrial Design. The note is about the handle.
-2. Select **Eyes-free controls** under *Also in*. Watch the note change while the photo stays still. Edit that note. Select **Color Studies**, then come back. Earlier wording is under *Earlier notes*.
-3. Click the channel name below *Why here?* to see the radio beside the tuning sound, design question and reading that inform the interaction. Press Escape to return.
-4. Type **ivory dial** into Search. Open the result. The matching connection explains the choice of color, even though neither word is in the filename.
-5. In **Folders**, open Studio. Toggle **Subfolders** to switch between child folders and one continuous grid. Open the audio or video under Tests. Use the arrow keys to move between assets.
-6. Select **My library** at the bottom left for a clean start. Turn **Include examples** back on whenever you like. This switch hides or shows sample items in the same library. User-created items remain visible.
+1. Unzip the download, move **UserPlace.app** to Applications and open it. On a fresh library the Mac app opens in **Folders**. Choose a folder or drop it from Finder. UserPlace reads the originals in place.
+2. Select **Hide nested files** for a folder-by-folder view. Select **Include subfolders** for a single grid. Click a name in the path to go back to that level.
+3. Open an image and use the arrow keys to browse. **I** hides or reveals context. **Connect →** lets you choose or create a channel. Write a reason or leave it blank.
+4. Connect that same image to a second channel. Click either channel in **Connections** to switch between notes. Click the channel name above the note to visit it. Press **⌘K** to search for a phrase from a note.
+5. The **…** menu at the end of the path contains **Show examples** and **Settings**. For a guided example, open the orange radio in Industrial Design. Try switching to Eyes-free controls and Color Studies.
 
 ## Get running
 
@@ -27,11 +26,11 @@ A visual library for Mac files, links and notes. One original can have several u
 - Choose **Add** to reference files, a folder, a link or a note. Starting inside a channel connects new blocks there. For existing material, choose **Add → Connect existing**. A new channel created inside another is connected to that channel. A folder scan performed inside a channel connects the files present during that scan.
 - A channel can be as broad as *Print*, as specific as *Bedside radio*, or as temporary as *Thursday critique*. It can reference another channel. A reference does not create copies or recursively inherit the other channel’s notes.
 - Use **I** to see a selection's context. Edit *Why here?* in place. Earlier notes are captured per edit session. A disconnect removes only that relationship and its note history. The short-lived Undo button restores it.
-- In the grid, use the sliders to choose the visible file types and caption detail. In the folder title menu, switch locations or refresh a Mac folder after moving or downloading files. The browser has a reconnect action instead.
-- In the Mac context panel, **Copy file** places the original file URL on the pasteboard. **Reveal in Finder** selects the source. **Open** hands common media and document types to macOS. Other formats are revealed for you to choose the application in Finder.
+- In the grid, use **… → Filter and captions** to choose the visible file types and caption detail. In the folder title menu, switch locations or refresh a Mac folder after moving or downloading files. The browser has a reconnect action instead.
+- In the Mac context panel, **… → Copy file** places the original file URL on the pasteboard. **Reveal in Finder** selects the source. **Open** hands common media and document types to macOS. Other formats are revealed for you to choose the application in Finder.
 - **Copy reference** takes a readable name, source or text, and the current reason, ready to paste into a brief. With a channel open, Settings offers a Markdown export of its direct members.
 - **JSON export** contains names, locations, channel descriptions, current and earlier reasons, links and note bodies. It excludes original file bytes. Review private paths and earlier notes before sharing. Import merges by ID, keeping existing records and existing versions of the same connections. Importing JSON grants no file access. Files may need to be added again. Avoid treating the export as a backup of the originals.
-- The example photos are generated studies. The posters, video, test sounds, code and notes were made for this demo. They are illustrative examples, with no claims about real product models or the user's own activity. Inter and Lucide licensing is included.
+- The example photos are generated studies. The posters, video, test sounds, code and notes were made for this demo. They are illustrative examples, with no claims about real product models or the user's own activity. The Lucide license is included.
 
 ## Shortcuts
 

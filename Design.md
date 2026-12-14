@@ -46,17 +46,13 @@ A channel inside another channel is a reference. Its own description stays the s
 - [Jordan Golson’s account of the Ferrari Luce](https://www.prndlcars.com/p/what-they-copied-ferrari-luce-jony-ive) asks which actions people should be able to operate by feel. Spatial navigation, preview and connection have stable keys. The interface should still work with sound disabled.
 - The supplied Artifacts and Mercury OS frames suggest keeping the working thought and its materials together across time. The supplied video stills motivate folder switching, browsing through nested folders, a large isolated preview and a route back to Finder. The [linked video](https://www.youtube.com/watch?v=sMUVKn9jMQ0) itself was inaccessible here, so there is no claim about its audio or timing.
 
-## Sound as information
+## Browsing and listening
 
-| Event | Physical cue | Constraint |
-| --- | --- | --- |
-| Cross a grid row | A gently detented wheel | Quiet, rate-limited, no sound for every pixel |
-| Change selection | Short key travel | One dry tick per change |
-| Open and close | A small drawer settling into its stop | Two related pitches in opposite directions |
-| Reveal context | Paper slipping out of a sleeve | Brief filtered noise |
-| Connect | Two halves of a magnetic clasp meeting | A paired click only after the connection is made |
+The route across the top is the navigation. Each earlier name opens that level. Search, Add and the menu sit on the same line. A channel shows its first few blocks at their own proportions. The grid leaves the unused area around each image black. The resource and its notes share one viewer. Changing the selected connection replaces only the explanation.
 
-The sounds are synthesized. They use short decaying resonances with a noise transient. The Mac host requests alignment, generic and level-change feedback through AppKit on supported hardware. Volume balance and feedback density need listening tests on real speakers, headphones and a Force Touch trackpad. A useful test is whether people can distinguish a selection from a committed connection without looking, and whether they still leave the sounds on after an hour.
+The spacing and tonal scale draw on the public [Are.na channel](https://www.are.na/gustav-bodin/cleana-items) and [profile](https://www.are.na/gustav-bodin) layouts. UserPlace uses the Arial and Helvetica fallbacks from the site's font stack. Connections stay personal. Their notes and dates take the place of public comments and social metadata.
+
+Only changing the active preview makes a sound. The short, dry tick uses the original selection sound. A supported trackpad also receives an alignment pulse. Each can be turned off in Settings. Scrolling, opening menus, saving and connecting are quiet.
 
 ## How to decide whether to keep building
 
